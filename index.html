@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Test de dictée</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0 auto; padding: 20px 16px 48px; max-width: 480px;
+    font: 18px/1.45 -apple-system, "Segoe UI", sans-serif;
+    color: #1d2329; background: #f5f6f7;
+  }
+  h1 { font-size: 22px; margin: 0; }
+  #progression { margin: 2px 0 16px; color: #59636e; font-size: 16px; }
+  .bloc { background: #fff; border: 1px solid #d8dde2; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+  .titre { font-size: 16px; font-weight: 600; margin: 0 0 8px; }
+  #phrase { font-size: 25px; line-height: 1.3; font-weight: 600; margin: 0; }
+  button {
+    width: 100%; min-height: 52px; padding: 10px 14px; border-radius: 12px;
+    border: 1px solid #1f5f8b; background: #fff; color: #1f5f8b;
+    font: inherit; font-weight: 600;
+  }
+  button.principal { background: #1f5f8b; color: #fff; }
+  button:disabled { opacity: .4; }
+  #micro { min-height: 76px; font-size: 20px; }
+  #micro.ecoute { background: #b3261e; border-color: #b3261e; }
+  #entendu { min-height: 56px; margin: 12px 0 0; font-size: 21px; overflow-wrap: anywhere; }
+  #entendu.vide { color: #59636e; font-size: 17px; }
+  #message { color: #9c1c15; margin: 8px 0 0; font-size: 16px; }
+  #message:empty { display: none; }
+  textarea { width: 100%; padding: 12px; border: 1px solid #8b959f; border-radius: 10px; font: inherit; font-size: 20px; }
+  .rang { display: flex; gap: 10px; margin-bottom: 14px; }
+  #bilan { font: 15px/1.5 ui-monospace, Menlo, Consolas, monospace; height: 320px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<h1>Test de dictée</h1>
+<p id="progression"></p>
+
+<main id="test">
+  <section class="bloc">
+    <p class="titre">Phrase à lire à voix haute</p>
+    <p id="phrase"></p>
+  </section>
+
+  <section class="bloc">
+    <p class="titre">Essai A : le micro de la page</p>
+    <button id="micro" class="principal" type="button">Parler</button>
+    <p id="entendu" aria-live="polite"></p>
+    <p id="message" role="alert"></p>
+  </section>
+
+  <section class="bloc">
+    <label class="titre" for="clavier" style="display:block">Essai B : le micro du clavier iPhone</label>
+    <textarea id="clavier" rows="2" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
+      placeholder="Touche ici, puis le micro du clavier"></textarea>
+  </section>
+
+  <div class="rang">
+    <button id="precedente" type="button">Précédente</button>
+    <button id="suivante" class="principal" type="button">Suivante</button>
+  </div>
+</main>
+
+<main id="fin" hidden>
+  <section class="bloc">
+    <label class="titre" for="bilan" style="display:block">Résultats</label>
+    <textarea id="bilan" readonly></textarea>
+  </section>
+  <div class="rang"><button id="envoyer" class="principal" type="button">Envoyer les résultats</button></div>
+  <div class="rang">
+    <button id="retour" type="button">Revenir au test</button>
+    <button id="effacer" type="button">Tout effacer</button>
+  </div>
+</main>
+
+<script>
+// Page de test : elle montre le texte BRUT rendu par l'iPhone, sans l'interpréter.
+const PHRASES = [
+  ["quatre quatre cinq zéro, douze", "4450 x 12"],
+  ["zéro neuf trois zéro, six", "0930 x 6"],
+  ["quarante-quatre cinquante, douze", "4450 x 12"],
+  ["zéro neuf trente, six", "0930 x 6"],
+  ["quatre mille quatre cent cinquante, douze", "4450 x 12"],
+  ["référence quatre quatre cinq zéro, quantité douze", "4450 x 12"],
+  ["référence zéro neuf trois zéro, quantité six", "0930 x 6"],
+  ["sept un deux huit, un", "7128 x 1"],
+  ["soixante-dix-huit quatre-vingt-douze, vingt-quatre", "7892 x 24"],
+  ["quatre quatre cinq zéro, douze. Sept un deux huit, six. Zéro neuf trois zéro, trois", "4450 x 12 ; 7128 x 6 ; 0930 x 3"]
+];
+const CLE = "test-dictee-v1";
+const $ = id => document.getElementById(id);
+
+const vide = () => PHRASES.map(() => ({ micro: "", autres: [], clavier: "", erreur: "" }));
+let resultats = vide();
+try {
+  const lus = JSON.parse(localStorage.getItem(CLE));
+  if (Array.isArray(lus) && lus.length === PHRASES.length) resultats = lus;
+} catch (e) { /* stockage indisponible : le test marche quand même */ }
+
+let index = 0;
+let ecoute = null;
+
+function sauver() {
+  try { localStorage.setItem(CLE, JSON.stringify(resultats)); } catch (e) {}
+}
+
+function afficher() {
+  const fini = index >= PHRASES.length;
+  $("test").hidden = fini;
+  $("fin").hidden = !fini;
+  if (fini) {
+    $("progression").textContent = "Terminé";
+    $("bilan").value = bilan();
+    return;
+  }
+  const r = resultats[index];
+  $("progression").textContent = `Phrase ${index + 1} sur ${PHRASES.length}`;
+  $("phrase").textContent = PHRASES[index][0];
+  $("clavier").value = r.clavier;
+  $("precedente").disabled = index === 0;
+  $("suivante").textContent = index === PHRASES.length - 1 ? "Voir les résultats" : "Suivante";
+  afficherMicro();
+}
+
+function afficherMicro() {
+  const r = resultats[index];
+  $("micro").textContent = ecoute ? "J'écoute… toucher pour arrêter" : (r.micro ? "Recommencer" : "Parler");
+  $("micro").classList.toggle("ecoute", !!ecoute);
+  $("entendu").textContent = r.micro || "Le texte entendu s'affichera ici.";
+  $("entendu").classList.toggle("vide", !r.micro);
+  $("message").textContent = r.erreur;
+}
+
+const ERREURS = {
+  "not-allowed": "Le micro est refusé. Autorise le micro pour cette page, puis recommence.",
+  "service-not-allowed": "La dictée est bloquée. Vérifie que Dictée est activée dans Réglages > Général > Clavier.",
+  "no-speech": "Rien entendu. Recommence en parlant plus près du téléphone.",
+  "audio-capture": "Le micro n'est pas disponible.",
+  "network": "Problème de réseau pendant la dictée."
+};
+
+function demarrer() {
+  const r = resultats[index];
+  const Reco = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Reco) {
+    r.erreur = "Ce navigateur ne propose pas la dictée dans la page. Fais seulement l'essai B.";
+    sauver(); afficherMicro(); return;
+  }
+  Object.assign(r, { micro: "", autres: [], erreur: "" });
+  const reco = new Reco();
+  reco.lang = "fr-FR";
+  reco.continuous = true;
+  reco.interimResults = true;
+  reco.maxAlternatives = 3;
+
+  reco.onresult = e => {
+    // On relit toute la liste à chaque fois, pour ne pas compter un morceau en double.
+    const morceaux = Array.from(e.results);
+    r.micro = morceaux.map(m => m[0].transcript.trim()).filter(Boolean).join(" | ");
+    r.autres = morceaux.flatMap(m => Array.from(m).slice(1).map(a => a.transcript.trim())).filter(Boolean);
+    sauver(); afficherMicro();
+  };
+  reco.onerror = e => {
+    if (e.error === "aborted") return;
+    r.erreur = ERREURS[e.error] || `Erreur de dictée : ${e.error}`;
+    sauver(); afficherMicro();
+  };
+  reco.onend = () => {
+    if (ecoute === reco) ecoute = null;
+    verrouiller(); afficherMicro();
+  };
+
+  ecoute = reco;
+  try { reco.start(); }
+  catch (e) { ecoute = null; r.erreur = `La dictée n'a pas démarré : ${e.message}`; }
+  verrouiller(); afficherMicro();
+}
+
+// Pas de changement de phrase pendant l'écoute : le texte irait au mauvais endroit.
+function verrouiller() {
+  $("suivante").disabled = !!ecoute;
+  $("precedente").disabled = !!ecoute || index === 0;
+}
+
+function bilan() {
+  const lignes = ["TEST DE DICTÉE", navigator.userAgent, ""];
+  PHRASES.forEach(([phrase, attendu], i) => {
+    const r = resultats[i];
+    lignes.push(`${i + 1}. ${phrase}`, `   attendu : ${attendu}`, `   A (page) : ${r.micro || "-"}`);
+    if (r.autres.length) lignes.push(`   A (autres lectures) : ${r.autres.join(" / ")}`);
+    if (r.erreur) lignes.push(`   A (erreur) : ${r.erreur}`);
+    lignes.push(`   B (clavier) : ${r.clavier || "-"}`, "");
+  });
+  return lignes.join("\n");
+}
+
+$("micro").onclick = () => { ecoute ? ecoute.stop() : demarrer(); };
+$("clavier").oninput = e => { resultats[index].clavier = e.target.value; sauver(); };
+$("suivante").onclick = () => { index++; afficher(); scrollTo(0, 0); };
+$("precedente").onclick = () => { index--; afficher(); scrollTo(0, 0); };
+$("retour").onclick = () => { index = 0; afficher(); scrollTo(0, 0); };
+$("effacer").onclick = () => {
+  if (!confirm("Effacer tous les résultats ?")) return;
+  resultats = vide(); index = 0; sauver(); afficher();
+};
+$("envoyer").onclick = async () => {
+  const texte = bilan();
+  if (navigator.share) {
+    try { await navigator.share({ text: texte }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(texte); $("envoyer").textContent = "Copié : colle-le dans un message"; }
+  catch (e) { $("bilan").focus(); $("bilan").select(); $("envoyer").textContent = "Copie le texte sélectionné"; }
+};
+
+afficher();
+</script>
+</body>
+</html>
