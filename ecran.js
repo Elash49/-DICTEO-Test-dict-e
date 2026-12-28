@@ -3,6 +3,7 @@
   "use strict";
   const CLE = "commande-en-cours", CLE_MESSAGE = "message-apres-rechargement";
   const $ = id => document.getElementById(id);
+  const calme = () => etat === "repos" || etat === "pause";   // rien n'est en train d'être dicté
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
   let commande = Commande.nouvelle();
@@ -39,7 +40,7 @@
     $("a-corriger").hidden = !aVoir;
     $("a-corriger").textContent = `Voir ${pluriel(aVoir, "ligne")} à vérifier`;
     $("annuler").disabled = !commande.lignes.length;
-    $("nouvelle").disabled = !commande.lignes.length || etat !== "repos";
+    $("nouvelle").disabled = !commande.lignes.length || !calme();
 
     $("lignes").replaceChildren(...commande.lignes.map((l, i) => {
       const { bloquant, messages } = controles[i];
@@ -59,13 +60,13 @@
   }
 
   function afficherMicro() {
-    $("micro").textContent = { repos: "Parler", attente: "Attends…", ecoute: "Je t'écoute. Toucher pour arrêter", arret: "Je termine…" }[etat];
-    $("micro").className = `principal ${etat === "ecoute" ? "ecoute" : etat === "repos" ? "" : "attente"}`;
+    $("micro").textContent = { repos: "Parler", attente: "Attends…", ecoute: "Je t'écoute. Toucher pour la pause", arret: "Je termine…", pause: "Reprendre" }[etat];
+    $("micro").className = `principal ${etat === "ecoute" ? "ecoute" : calme() ? "" : "attente"}`;
     $("micro").disabled = etat === "arret";
-    $("nouvelle").disabled = !commande.lignes.length || etat !== "repos";
+    $("nouvelle").disabled = !commande.lignes.length || !calme();
     const texte = `${commande.attente} ${provisoire}`.trim();
     $("entendu").hidden = etat === "repos";
-    $("entendu").textContent = texte || (etat === "ecoute" ? "Référence, « quantité », nombre" : "");
+    $("entendu").textContent = etat === "pause" ? "En pause : ce que tu dis n'est pas noté." : texte || (etat === "ecoute" ? "Référence, « quantité », nombre" : "");
   }
 
   // --- Dictée ------------------------------------------------------------------------
@@ -74,8 +75,8 @@
     informer("");
     ecoute = Micro.ecouter({
       surEtat(e) {
-        if (e === "ecoute" && etat !== "ecoute") {
-          minuteurSilence = setTimeout(() => informer("Je n'entends rien. Si tu parles déjà, arrête le micro puis touche Parler."), 12000);
+        if (e === "ecoute" && etat === "attente") {
+          minuteurSilence = setTimeout(() => informer("Je n'entends rien. Si tu parles déjà, recharge la page dans Safari : tes lignes sont gardées."), 12000);
         }
         etat = e;
         afficherMicro();
@@ -88,6 +89,14 @@
           sauver();
           if (nouvelles.length) { informer(""); afficherLignes(true); }
         }
+        afficherMicro();
+      },
+      surPause(reste) {
+        clearTimeout(minuteurSilence);
+        Commande.cloturer(commande, reste);
+        provisoire = "";
+        sauver();
+        afficherLignes(true);
         afficherMicro();
       },
       surFin(message, reste) {
@@ -105,16 +114,16 @@
     });
   }
 
-  // Recharger la page est le seul moyen connu de réveiller le micro pour l'écoute suivante.
+  // Après une vraie coupure (appel, Safari quitté), seule une page neuve peut réveiller le micro.
   function recharger(message) {
     if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
     try { sessionStorage.setItem(CLE_MESSAGE, message || ""); } catch (e) {}
     rechargerPlusTard = true;
-    rechargerSiPossible();
+    setTimeout(rechargerSiPossible, 1000);   // laisse l'iPhone libérer le micro
   }
   function rechargerSiPossible() {
     // Ni pendant une correction, ni page masquée, ni sans réseau (la page ne reviendrait pas).
-    if (rechargerPlusTard && !$("fiche").open && !document.hidden && navigator.onLine) location.reload();
+    if (rechargerPlusTard && !$("fiche").open && !document.hidden && navigator.onLine) location.replace(`${location.pathname}?r=${Date.now()}`);
   }
   document.addEventListener("visibilitychange", () => {
     if (document.hidden && ecoute) ecoute.couper("Le micro s'est arrêté car tu as quitté la page. Touche Parler pour continuer.");
@@ -123,7 +132,7 @@
   addEventListener("online", rechargerSiPossible);
 
   $("micro").onclick = () => {
-    if (ecoute) return ecoute.arreter();
+    if (ecoute) return etat === "pause" ? ecoute.reprendre() : ecoute.pause();
     if (rechargerPlusTard) {
       if (!navigator.onLine) return informer("Pas de réseau : utilise la saisie au clavier en attendant.");
       return rechargerSiPossible();
