@@ -1,7 +1,7 @@
 // L'écran de commande : relie la commande, le micro et les boutons.
 (function () {
   "use strict";
-  const CLE = "commande-en-cours", CLE_MESSAGE = "message-apres-rechargement";
+  const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise";
   const $ = id => document.getElementById(id);
   const calme = () => etat === "repos" || etat === "pause";   // rien n'est en train d'être dicté
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
@@ -11,7 +11,7 @@
   if (commande.attente) Commande.cloturer(commande);   // la page s'était fermée en pleine dictée
 
   let ecoute = null, etat = "repos", provisoire = "", retiree = null, idFiche = null;
-  let rechargerPlusTard = false, minuteurInfo = 0, minuteurSilence = 0;
+  let aVerifier = false, minuteurInfo = 0, minuteurSilence = 0;
 
   function sauver() {
     try { localStorage.setItem(CLE, JSON.stringify(commande)); return true; }
@@ -73,10 +73,15 @@
 
   function parler() {
     informer("");
+    let reveil = false;
+    try { reveil = !!sessionStorage.getItem(CLE_ECOUTE); sessionStorage.setItem(CLE_ECOUTE, "1"); } catch (e) {}
+    aVerifier = true;
     ecoute = Micro.ecouter({
+      reveil,
       surEtat(e) {
-        if (e === "ecoute" && etat === "attente") {
-          minuteurSilence = setTimeout(() => informer("Je n'entends rien. Si tu parles déjà, recharge la page dans Safari : tes lignes sont gardées."), 12000);
+        if (e === "ecoute" && aVerifier) {
+          aVerifier = false;
+          minuteurSilence = setTimeout(() => informer("Je n'entends rien. Si tu parles déjà, ferme complètement Safari puis rouvre la page : tes lignes sont gardées."), 12000);
         }
         etat = e;
         afficherMicro();
@@ -105,39 +110,27 @@
         provisoire = "";
         ecoute = null;
         etat = "repos";
-        const sauvee = sauver();
+        sauver();
         afficherLignes(true);
         afficherMicro();
         if (message) informer(message);
-        if (sauvee) recharger(message);
       }
     });
   }
 
-  // Après une vraie coupure (appel, Safari quitté), seule une page neuve peut réveiller le micro.
-  function recharger(message) {
-    if (!(window.SpeechRecognition || window.webkitSpeechRecognition)) return;
-    try { sessionStorage.setItem(CLE_MESSAGE, message || ""); } catch (e) {}
-    rechargerPlusTard = true;
-    setTimeout(rechargerSiPossible, 1000);   // laisse l'iPhone libérer le micro
-  }
-  function rechargerSiPossible() {
-    // Ni pendant une correction, ni page masquée, ni sans réseau (la page ne reviendrait pas).
-    if (rechargerPlusTard && !$("fiche").open && !document.hidden && navigator.onLine) location.replace(`${location.pathname}?r=${Date.now()}`);
-  }
+  // Ne pas recharger la page ici : cela ne réveille pas le micro (voir micro.js).
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden && ecoute) ecoute.couper("Le micro s'est arrêté car tu as quitté la page. Touche Parler pour continuer.");
-    rechargerSiPossible();
+    if (!document.hidden || !ecoute || etat === "pause") return;
+    aVerifier = true;
+    ecoute.quitter();
+    if (ecoute) informer("Tu as quitté la page : la dictée s'est mise en pause.");
   });
-  addEventListener("online", rechargerSiPossible);
 
   $("micro").onclick = () => {
-    if (ecoute) return etat === "pause" ? ecoute.reprendre() : ecoute.pause();
-    if (rechargerPlusTard) {
-      if (!navigator.onLine) return informer("Pas de réseau : utilise la saisie au clavier en attendant.");
-      return rechargerSiPossible();
-    }
-    parler();
+    if (!ecoute) return parler();
+    if (etat !== "pause") return ecoute.pause();
+    informer("");
+    ecoute.reprendre();
   };
 
   // --- Corrections -------------------------------------------------------------------
@@ -176,7 +169,6 @@
   }
   $("supprimer").onclick = () => { retirer(idFiche); $("fiche").close(); };
   $("fermer").onclick = () => $("fiche").close();
-  $("fiche").onclose = rechargerSiPossible;
   $("clavier").onclick = () => ouvrirFiche(null);
   $("annuler").onclick = () => retirer(commande.lignes[commande.lignes.length - 1].id);
   $("retablir").onclick = () => {
@@ -202,9 +194,4 @@
 
   afficherLignes();
   afficherMicro();
-  try {
-    const message = sessionStorage.getItem(CLE_MESSAGE);
-    if (message !== null) { sessionStorage.removeItem(CLE_MESSAGE); scrollTo(0, document.documentElement.scrollHeight); }
-    if (message) informer(message);
-  } catch (e) {}
 })();
