@@ -3,6 +3,7 @@
   "use strict";
   const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise", CLE_CONNUES = "references-retenues";
   const $ = id => document.getElementById(id);
+  const installee = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;   // ouverte depuis l'écran d'accueil
   const calme = () => etat === "repos" || etat === "pause";   // rien n'est en train d'être dicté
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
@@ -100,7 +101,7 @@
       surEtat(e) {
         if (e === "ecoute" && aVerifier) {
           aVerifier = false;
-          minuteurSilence = setTimeout(() => informer("Je n'entends rien. Si tu parles déjà, ferme complètement Safari puis rouvre la page : tes lignes sont gardées."), 12000);
+          minuteurSilence = setTimeout(() => informer(`Je n'entends rien. Si tu parles déjà, ferme complètement ${installee ? "l'appli puis rouvre-la" : "Safari puis rouvre la page"} : tes lignes sont gardées.`), 12000);
         }
         etat = e;
         afficherMicro();
@@ -274,6 +275,8 @@
       nommer();
     } catch (e) { return informer("Le fichier Excel n'a pas pu être créé. Tes lignes sont gardées."); }
     $("partager").hidden = !(navigator.canShare && navigator.canShare({ files: [fichier] }));
+    // Dans l'appli installée, il n'y a pas de bouton retour si le téléchargement ouvre un aperçu.
+    $("telecharger").hidden = installee && !$("partager").hidden;
 
     const aVoir = controles.filter(c => c.messages.length).length;
     $("fichier-resume").textContent = $("total").textContent;
@@ -292,7 +295,7 @@
     if (!magasinIndique()) return;
     // « title » peut préremplir l'objet du mail, selon l'appli de mail.
     navigator.share({ files: [fichier], title: `Commande ${$("magasin").value.trim()}` }).catch(e => {
-      if (e.name !== "AbortError") $("fichier-alerte").textContent = "Le partage n'a pas marché. Essaie Télécharger.";
+      if (e.name !== "AbortError") $("fichier-alerte").textContent = `Le partage n'a pas marché. ${installee ? "Réessaie." : "Essaie Télécharger."}`;
     });
   };
   $("fichier-fermer").onclick = () => $("fichier").close();
