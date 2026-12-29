@@ -1,6 +1,6 @@
 // Le fichier Excel pour Izy-Sales : colonne A = référence, colonne B = quantité, sans en-tête.
-// Comme dans le fichier déjà importé par Johanna, les deux colonnes sont des nombres :
-// 0930 y est le nombre 930, qu'Izy-Sales a reconnu. Le format « 0000 » l'affiche 0930 dans Excel.
+// Comme dans le fichier déjà importé avec succès, les deux colonnes sont des nombres :
+// 0240 y est le nombre 240, qu'Izy-Sales a reconnu. Le format « 0000 » l'affiche 0240 dans Excel.
 (function (racine) {
   "use strict";
   const enNode = typeof module !== "undefined" && module.exports;

@@ -22,7 +22,7 @@
   }
 
   // Reçoit un morceau de texte final. L'iPhone peut couper une ligne en deux
-  // (« 09 30 » puis « quantité six ») : on attend alors la suite avant de l'ajouter.
+  // (« 02 40 » puis « quantité six ») : on attend alors la suite avant de l'ajouter.
   function recevoir(commande, texte, connues) {
     commande.attente = `${commande.attente} ${texte}`.trim();
     const lues = lireDictee(commande.attente, connues);
@@ -52,11 +52,11 @@
   }
   const retablir = (commande, { position, ligne }) => commande.lignes.splice(position, 0, ligne);
 
-  // « 930 » : le 0 du début n'a sans doute pas été dit. On le propose, sans jamais l'ajouter tout seul.
+  // « 240 » : le 0 du début n'a sans doute pas été dit. On le propose, sans jamais l'ajouter tout seul.
   const proposer = reference => /^\d{3}$/.test(reference) ? `0${reference}` : "";
 
   // Après une correction, rend la nouvelle liste des références à compléter toutes seules :
-  // 930 corrigé en 0930 est retenu ; une référence retenue puis corrigée est oubliée.
+  // 240 corrigé en 0240 est retenu ; une référence retenue puis corrigée est oubliée.
   function retenir(connues, avant, apres) {
     if (avant === apres) return connues;
     if (proposer(avant) === apres) return connues.includes(apres) ? connues : [...connues, apres];

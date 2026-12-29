@@ -38,7 +38,7 @@
   }
 
   function afficherLignes(nouvelles) {
-    // Une nouvelle ligne doit se voir : on quitte la recherche, sauf si Johanna est en train de taper.
+    // Une nouvelle ligne doit se voir : on quitte la recherche, sauf pendant une saisie.
     if (!commande.lignes.length || (nouvelles && document.activeElement !== $("recherche"))) viderRecherche();
     const filtre = cherche();
     const trouvees = commande.lignes.filter(l => l.reference.includes(filtre)).length;

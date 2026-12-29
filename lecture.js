@@ -1,6 +1,6 @@
 // Lecture de la dictée : transforme le texte de l'iPhone en lignes de commande.
-//   lireDictee("09 30 quantité six")
-//   -> [{ reference: "0930", quantite: 6, entendu: "09 30", alertes: [] }]
+//   lireDictee("02 40 quantité six")
+//   -> [{ reference: "0240", quantite: 6, entendu: "02 40", alertes: [] }]
 //
 // Principe : en cas de doute, on garde la ligne et on ajoute une alerte. On ne devine jamais en silence.
 (function (racine) {
@@ -121,7 +121,7 @@
 
   // --- 3. Construction des lignes ----------------------------------------------------
 
-  // « connues » : références en 0 déjà confirmées par Johanna (["0930"]), dites sans leur zéro.
+  // « connues » : références en 0 déjà confirmées (["0240"]), dites sans leur zéro.
   function lireDictee(texte, connues = []) {
     const connue = fin => /^\d{3}$/.test(fin) && connues.includes(`0${fin}`);
     const lignes = [];
@@ -157,7 +157,7 @@
       let i = 0, clair = true;
       while (i < nombres.length && clair) {
         const debut = i;
-        // « 09306 » : référence et quantité collées (sauf juste avant le mot « quantité »).
+        // « 02406 » : référence et quantité collées (sauf juste avant le mot « quantité »).
         const premier = nombres[i];
         if (/^\d{4}[1-9]\d{0,2}$/.test(premier.chiffres) && !premier.special && !(finitParReference && i === nombres.length - 1)) {
           prevues.push({ debut, collee: premier });
@@ -207,18 +207,18 @@
       if (!ouverte) ajouter([]);
       if (!n.length) { ouverte = null; return; }
 
-      // « 509 30 » : la quantité 5 s'est collée au début de 0930. Les 4 derniers chiffres sont la référence.
+      // « 502 40 » : la quantité 5 s'est collée au début de 0240. Les 4 derniers chiffres sont la référence.
       const aCheval = n.length === 2 && !n[1].special && n[1].chiffres.length < 3 && /^[1-9]\d{4,6}$/.test(coller(n));
       const seul = (n.length === 1 || aCheval) && !n[0].special ? coller(n) : "";
-      const separes = n.length === 2 && n[0].chiffres.length === 1 && n[1].chiffres.length === 3;   // « 5 930 »
+      const separes = n.length === 2 && n[0].chiffres.length === 1 && n[1].chiffres.length === 3;   // « 5 240 »
       if (suivant === "quantite" && (seul.length > 4 || /^[1-9]\d{3}$/.test(seul))) {
-        // « quantité 60930 quantité 3 » : quantité et référence suivante collées.
-        // « quantité 5930 quantité 7 » : pareil, avec 0930 dit « neuf cent trente » (essai du 29 décembre).
-        // « quantité 12930 » : 12 puis 0930 si cette référence est connue, sinon 1 puis 2930.
+        // « quantité 60240 quantité 3 » : quantité et référence suivante collées.
+        // « quantité 5240 quantité 7 » : pareil, avec 0240 dit « deux cent quarante » (essai du 29 décembre).
+        // « quantité 12240 » : 12 puis 0240 si cette référence est connue, sinon 1 puis 2240.
         const sansZero = !aCheval && seul.length <= 6 && connue(seul.slice(-3));
         const coupe = sansZero ? seul.length - 3 : Math.max(1, seul.length - 4);
         const entendu = `entendu « ${n.map(x => x.source).join(" ")} »`;
-        // « 50930 » : 50 puis « 930 », ou 5 puis « 0930 » ? Impossible à savoir.
+        // « 50240 » : 50 puis « 240 », ou 5 puis « 0240 » ? Impossible à savoir.
         const message = sansZero && coupe > 1 && seul[coupe - 1] === "0"
           ? `Quantité ${seul.slice(0, coupe)} ou ${seul.slice(0, coupe - 1)} ? Chiffres collés, ${entendu}`
           : `Chiffres collés, ${entendu} : vérifie`;
@@ -227,7 +227,7 @@
         alerter(precedente, ALERTES.VERIFIER, message);
         alerter(ajouter(n, seul.slice(coupe)), ALERTES.VERIFIER, message);
       } else if (suivant === "quantite" && coller(n).length === 4 && !separes) {
-        // « 0930 quantité 71 28 quantité 6 » : une quantité a sans doute été oubliée.
+        // « 0240 quantité 71 28 quantité 6 » : une quantité a sans doute été oubliée.
         ouverte = null;
         alerter(ajouter(n), ALERTES.VERIFIER, "La quantité précédente semble manquer");
       } else {
