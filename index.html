@@ -12,7 +12,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=17">
 </head>
 <body>
 <script>try { if (localStorage.getItem("theme") === "clair") document.documentElement.dataset.theme = "clair"; } catch (e) {}</script>
@@ -36,7 +36,7 @@
 <header class="page">
   <div class="titre">
     <h1>Commande</h1>
-    <button id="theme" type="button"><svg aria-hidden="true"><use href="#i-soleil"/></svg></button>
+    <button id="theme" type="button"><span class="astres" aria-hidden="true"><span class="soleil"></span><span class="lune"></span></span></button>
     <button id="nouvelle" type="button"><svg aria-hidden="true"><use href="#i-nouvelle"/></svg>Nouvelle</button>
   </div>
   <p id="total"><span id="total-lignes"></span> <span id="total-unites"></span></p>
@@ -122,10 +122,11 @@
 </dialog>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="lecture.js?v=16"></script>
-<script src="commande.js?v=16"></script>
-<script src="export.js?v=16"></script>
-<script src="micro.js?v=16"></script>
-<script src="ecran.js?v=16"></script>
+<script src="lecture.js?v=17"></script>
+<script src="commande.js?v=17"></script>
+<script src="export.js?v=17"></script>
+<script src="micro.js?v=17"></script>
+<script src="eclipse.js?v=17"></script>
+<script src="ecran.js?v=17"></script>
 </body>
 </html>

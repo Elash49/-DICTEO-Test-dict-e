@@ -347,16 +347,19 @@
   const clair = () => document.documentElement.dataset.theme === "clair";
   function afficherTheme() {
     $("theme").setAttribute("aria-label", clair() ? "Passer au thème sombre" : "Passer au thème clair");
-    $("theme").querySelector("use").setAttribute("href", clair() ? "#i-lune" : "#i-soleil");
     // Couleur de la barre de l'heure : la même que le haut de l'écran, assombrie quand une fenêtre est ouverte.
     const ouverte = $("fiche").open || $("fichier").open;
     document.querySelector("meta[name=theme-color]").content = clair() ? (ouverte ? "#344d5e" : "#8fcdf5") : (ouverte ? "#0f334f" : "#2583c9");
   }
   $("theme").onclick = () => {
     const nouveau = clair() ? "sombre" : "clair";
-    document.documentElement.dataset.theme = nouveau;
-    try { localStorage.setItem(CLE_THEME, nouveau); } catch (e) {}
-    afficherTheme();
+    Eclipse.jouer(nouveau === "sombre", () => {
+      document.documentElement.classList.add("bascule");   // couleurs en fondu, le temps du changement
+      setTimeout(() => document.documentElement.classList.remove("bascule"), 1000);
+      document.documentElement.dataset.theme = nouveau;
+      try { localStorage.setItem(CLE_THEME, nouveau); } catch (e) {}
+      afficherTheme();
+    });
   };
   $("fiche").onclose = $("fichier").onclose = afficherTheme;
 
@@ -365,4 +368,5 @@
   afficherLignes();
   afficherMicro();
   afficherTheme();
+  Eclipse.installer($("theme"), !clair());
 })();

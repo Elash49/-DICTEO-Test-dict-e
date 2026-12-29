@@ -1,6 +1,7 @@
 @font-face { font-family: "Inter Tight"; font-weight: 400 600; font-display: swap; src: url("inter-tight.woff2") format("woff2"); }
 * { box-sizing: border-box; min-width: 0; }
-:root { color-scheme: dark; --blanc: #f4f8fb; --doux: #b3c5d3; --encre: #0a1118; --micro: #ffc46b; --ambre: #ffd592; --rouge: #ffc0b6; --verre: rgb(255 255 255 / .08); --trait: rgb(255 255 255 / .1); --focus: #8fd0ff; }
+:root { color-scheme: dark; --blanc: #f4f8fb; --doux: #b3c5d3; --encre: #0a1118; --micro: #ffc46b; --ambre: #ffd592; --rouge: #ffc0b6; --verre: rgb(255 255 255 / .08); --trait: rgb(255 255 255 / .1); --focus: #8fd0ff;
+  --unites: #c4dbea; --legende: #dce9f2; --champ: rgb(255 255 255 / .15); --bord-corriger: rgb(255 196 107 / .55); --fond-verifier: rgb(4 19 33 / .4); --bord-verifier: rgb(255 196 107 / .6); --fond-bloquant: rgb(85 42 45 / .5); --bord-bloquant: rgb(255 157 144 / .75); --parler: #f4f8fb; --parler-texte: #0a1118; --outil: rgb(255 255 255 / .08); --pied: rgb(0 0 0 / .55); }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #000; }
 body { font: 17px/1.4 "Inter Tight", -apple-system, "Segoe UI", sans-serif; color: var(--blanc); }
 [hidden] { display: none !important; }
@@ -18,20 +19,20 @@ button:disabled { opacity: .4; }
 header { padding-top: calc(8px + env(safe-area-inset-top)); padding-bottom: 12px; }
 .titre { display: flex; justify-content: space-between; align-items: center; }
 h1 { flex: 1; font-size: 17px; font-weight: 400; margin: 0; }
-#theme { width: 48px; height: 44px; margin-right: 14px; padding: 0; display: grid; place-items: center; }
+#theme { width: 68px; height: 44px; margin-right: 14px; padding: 0; display: grid; place-items: center; }
 #nouvelle { min-height: 44px; display: flex; align-items: center; gap: 6px; padding: 0 2px; }
 #total { margin: 2px 0 14px; white-space: nowrap; font-size: 42px; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
-#total-unites { color: #c4dbea; font-size: 25px; letter-spacing: -.01em; margin-left: 10px; }
-.cherche { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 6px 0 16px; border-radius: 25px; background: rgb(255 255 255 / .15); }
+#total-unites { color: var(--unites); font-size: 25px; letter-spacing: -.01em; margin-left: 10px; }
+.cherche { display: flex; align-items: center; gap: 10px; height: 50px; padding: 0 6px 0 16px; border-radius: 25px; background: var(--champ); }
 .cherche:focus-within { box-shadow: 0 0 0 2px var(--focus); }
 #recherche { flex: 1; height: 100%; border: 0; background: none; outline: 0; }
-#recherche::placeholder { color: #dce9f2; opacity: 1; }
+#recherche::placeholder { color: var(--legende); opacity: 1; }
 #recherche-effacer { min-height: 44px; padding: 0 12px; font-weight: 600; }
 #recherche-resultat { margin: 10px 0 0; font-size: 16px; }
 
 #defile { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 main { padding-top: 2px; padding-bottom: 18px; }
-#a-corriger { width: 100%; min-height: 48px; margin-bottom: 10px; border: 1px solid rgb(255 196 107 / .55); border-radius: 24px; color: var(--ambre); font-weight: 600; }
+#a-corriger { width: 100%; min-height: 48px; margin-bottom: 10px; border: 1px solid var(--bord-corriger); border-radius: 24px; color: var(--ambre); font-weight: 600; }
 #vide { color: var(--doux); margin: 20px 4px; font-size: 19px; }
 #lignes { list-style: none; margin: 0; padding: 0; }
 #lignes li { margin-bottom: 8px; }
@@ -41,18 +42,18 @@ main { padding-top: 2px; padding-bottom: 18px; }
 .quantite::before { content: "× "; color: var(--doux); font-weight: 400; }
 .detail { display: flex; gap: 8px; margin-top: 6px; font-size: 16px; }
 .detail svg { width: 19px; height: 19px; margin-top: 2px; }
-.verifier { border-color: rgb(255 196 107 / .6); background: rgb(4 19 33 / .4); } .verifier .detail { color: var(--ambre); }
-.bloquant { border-color: rgb(255 157 144 / .75); background: linear-gradient(rgb(255 90 70 / .16), rgb(255 90 70 / .16)), rgb(4 19 33 / .4); } .bloquant .detail { color: var(--rouge); }
+.verifier { border-color: var(--bord-verifier); background: var(--fond-verifier); } .verifier .detail { color: var(--ambre); }
+.bloquant { border-color: var(--bord-bloquant); background: var(--fond-bloquant); } .bloquant .detail { color: var(--rouge); }
 .neuve { animation: arrive .35s ease-out; }
 @keyframes arrive { from { transform: translateY(14px); opacity: 0; } }
 
-footer { padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, rgb(0 0 0 / .55) 30%); }
-#info { margin: 0 0 12px; padding: 10px 16px; border-radius: 18px; background: rgb(255 255 255 / .14); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
+footer { padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, var(--pied) 30%); }
+#info { margin: 0 0 12px; padding: 10px 16px; border-radius: 18px; background: var(--champ); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 16px; }
 #retablir { min-height: 44px; font-weight: 600; color: var(--ambre); }
-#note-pause { margin: 0 0 10px; text-align: center; font-size: 16px; color: #dce9f2; }
+#note-pause { margin: 0 0 10px; text-align: center; font-size: 16px; color: var(--legende); }
 #micro { display: block; width: 100%; padding: 0; }
-.parler { height: 76px; border-radius: 38px; background: var(--blanc); color: var(--encre); display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 22px; font-weight: 600; }
-.rond { width: 46px; height: 46px; border-radius: 50%; background: var(--micro); display: grid; place-items: center; }
+.parler { height: 76px; border-radius: 38px; background: var(--parler); color: var(--parler-texte); display: flex; align-items: center; justify-content: center; gap: 14px; font-size: 22px; font-weight: 600; }
+.rond { width: 46px; height: 46px; border-radius: 50%; background: var(--micro); color: var(--encre); display: grid; place-items: center; }
 .panneau { display: flex; text-align: left; min-height: 122px; border-radius: 28px; overflow: hidden; background: var(--micro); color: var(--encre); box-shadow: 0 0 32px rgb(255 196 107 / .22); }
 #micro { border-radius: 38px; }
 #micro:disabled { opacity: .75; }
@@ -64,7 +65,7 @@ footer { padding: 12px 0 calc(14px + env(safe-area-inset-bottom)); background: l
 .panneau-pause { width: 84px; border-radius: 28px; background: var(--encre); color: var(--micro); display: grid; place-content: center; justify-items: center; gap: 4px; font-size: 15px; font-weight: 600; }
 .panneau-pause svg { width: 30px; height: 30px; fill: currentColor; stroke: none; }
 .outils { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
-.outils button { min-height: 62px; border-radius: 20px; background: var(--verre); display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 15px; font-weight: 500; }
+.outils button { min-height: 62px; border-radius: 20px; background: var(--outil); display: grid; place-content: center; justify-items: center; gap: 3px; font-size: 15px; font-weight: 500; }
 
 /* Fenêtres : claires, pour bien se détacher. */
 dialog { color-scheme: light; --focus: #14649f; width: min(440px, calc(100vw - 24px)); max-height: calc(100% - 24px - env(safe-area-inset-top)); overflow-y: auto; margin: calc(20px + env(safe-area-inset-top)) auto auto; border: 0; border-radius: 32px; padding: 22px 20px; background: #f4f8fb; color: var(--encre); }
@@ -97,20 +98,48 @@ th:first-child, td:first-child { text-align: left; }
 th { position: sticky; top: 0; background: #f4f8fb; font-size: 16px; font-weight: 600; }
 
 /* Thème clair */
-[data-theme=clair] { color-scheme: light; --blanc: #0a1118; --doux: #46596a; --ambre: #7a4300; --rouge: #9c1f17; --verre: rgb(255 255 255 / .72); --trait: rgb(12 60 95 / .16); --focus: #0f5c96; }
+[data-theme=clair] { color-scheme: light; --blanc: #0a1118; --doux: #46596a; --ambre: #7a4300; --rouge: #9c1f17; --verre: rgb(255 255 255 / .72); --trait: rgb(12 60 95 / .16); --focus: #0f5c96;
+  --unites: #2c4a61; --legende: #33495a; --champ: rgb(255 255 255 / .78); --bord-corriger: rgb(122 67 0 / .55); --fond-verifier: #fff3dc; --bord-verifier: #c98a2b; --fond-bloquant: #ffe9e5; --bord-bloquant: #c4483c; --parler: #0b3a5e; --parler-texte: #fff; --outil: #dde9f1; --pied: rgb(255 255 255 / .7); }
 [data-theme=clair], [data-theme=clair] body { background: #f4f8fb; }
-[data-theme=clair] #ecran { background: linear-gradient(180deg, #8fcdf5 0%, #b3dcf6 14%, #d3e9f6 34%, #e8f2f8 60%, #f7fafc 100%); }
-[data-theme=clair] #total-unites { color: #2c4a61; }
-[data-theme=clair] .cherche, [data-theme=clair] #info { background: rgb(255 255 255 / .78); }
-[data-theme=clair] #recherche::placeholder, [data-theme=clair] #note-pause { color: #33495a; }
-[data-theme=clair] #a-corriger { border-color: rgb(122 67 0 / .55); }
-[data-theme=clair] .verifier { background: #fff3dc; border-color: #c98a2b; }
-[data-theme=clair] .bloquant { background: #ffe9e5; border-color: #c4483c; }
-[data-theme=clair] footer { background: linear-gradient(180deg, transparent, rgb(255 255 255 / .7) 30%); }
-[data-theme=clair] .parler { background: #0b3a5e; color: #fff; }
-[data-theme=clair] .outils button { background: #dde9f1; }
-[data-theme=clair] .rond { color: #0a1118; }
+[data-theme=clair] #ecran::before { opacity: 1; }
 [data-theme=clair] .panneau { box-shadow: 0 6px 24px rgb(120 75 0 / .22); }
 
 @media (max-height: 620px) { #total { font-size: 32px; margin-bottom: 10px; } .outils button { min-height: 50px; } }
 @media (prefers-reduced-motion: reduce) { .neuve { animation: none; } #barres span { transition: none; } }
+
+/* Interrupteur : la lune à côté du soleil (clair), ou devant lui (sombre). */
+.astres { position: relative; width: 62px; height: 34px; border-radius: 17px; background: rgb(3 10 20 / .5); box-shadow: inset 0 1px 3px rgb(0 0 0 / .5), 0 1px 0 rgb(255 255 255 / .12); }
+.astres span { position: absolute; top: 5px; width: 24px; height: 24px; border-radius: 50%; }
+.soleil { right: 5px; background: radial-gradient(circle, #fffdf0 30%, #ffe08a 75%, #ffc046); box-shadow: 0 0 5px 1px #fff, 0 0 12px 2px rgb(190 215 255 / .75); }
+.lune { left: 5px; transform: translateX(28px); background: #05080e; }
+[data-theme=clair] .astres { background: rgb(255 255 255 / .55); box-shadow: inset 0 1px 3px rgb(20 70 110 / .35), 0 1px 0 rgb(255 255 255 / .7); }
+[data-theme=clair] .soleil { box-shadow: 0 0 10px 2px rgb(255 190 70 / .8); }
+[data-theme=clair] .lune { transform: none; background: radial-gradient(circle at 30% 34%, rgb(90 95 105 / .5) 0 10%, transparent 13%), radial-gradient(circle at 55% 66%, rgb(90 95 105 / .45) 0 13%, transparent 17%), radial-gradient(circle at 66% 30%, rgb(90 95 105 / .35) 0 8%, transparent 11%), linear-gradient(100deg, #7f8794, #e9ebee 70%); }
+#theme { position: relative; }
+#theme.anime .astres { visibility: hidden; }
+.eclipse { position: absolute; left: 50%; top: 50%; width: 200px; height: 130px; margin: -65px 0 0 -100px; pointer-events: none; }
+
+/* Changement de thème en fondu : le ciel clair apparaît par-dessus le ciel sombre. */
+#ecran { isolation: isolate; }
+#ecran::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity .8s ease-in-out; background: linear-gradient(180deg, #8fcdf5 0%, #b3dcf6 14%, #d3e9f6 34%, #e8f2f8 60%, #f7fafc 100%); }
+/* Seule la palette est animée : tous les éléments qui l'utilisent changent ensemble. */
+@property --blanc { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --doux { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --ambre { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --rouge { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --verre { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --trait { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --unites { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --legende { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --champ { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --bord-corriger { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --fond-verifier { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --bord-verifier { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --fond-bloquant { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --bord-bloquant { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --parler { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --parler-texte { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --outil { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --pied { syntax: "<color>"; inherits: true; initial-value: transparent; }
+.bascule { transition: --blanc .8s ease-in-out, --doux .8s ease-in-out, --ambre .8s ease-in-out, --rouge .8s ease-in-out, --verre .8s ease-in-out, --trait .8s ease-in-out, --unites .8s ease-in-out, --legende .8s ease-in-out, --champ .8s ease-in-out, --bord-corriger .8s ease-in-out, --fond-verifier .8s ease-in-out, --bord-verifier .8s ease-in-out, --fond-bloquant .8s ease-in-out, --bord-bloquant .8s ease-in-out, --parler .8s ease-in-out, --parler-texte .8s ease-in-out, --outil .8s ease-in-out, --pied .8s ease-in-out; }
+@media (prefers-reduced-motion: reduce) { #ecran::before, .bascule { transition: none; } }
