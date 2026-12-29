@@ -1,6 +1,6 @@
 // Le fichier Excel pour Izy-Sales : colonne A = référence, colonne B = quantité, sans en-tête.
 // Comme dans le fichier déjà importé par Johanna, les deux colonnes sont des nombres :
-// 0930 y devient 930, et Izy-Sales la reconnaît quand même.
+// 0930 y est le nombre 930, qu'Izy-Sales a reconnu. Le format « 0000 » l'affiche 0930 dans Excel.
 (function (racine) {
   "use strict";
   const enNode = typeof module !== "undefined" && module.exports;
@@ -12,7 +12,7 @@
     if (!commande.lignes.length) throw new Error("La commande est vide.");
     if (controler(commande).some(c => c.bloquant)) throw new Error("Il reste des lignes incomplètes.");
     const classeur = XLSX.utils.book_new();
-    const feuille = XLSX.utils.aoa_to_sheet(commande.lignes.map(l => [Number(l.reference), l.quantite]));
+    const feuille = XLSX.utils.aoa_to_sheet(commande.lignes.map(l => [{ t: "n", v: Number(l.reference), z: "0000" }, l.quantite]));
     XLSX.utils.book_append_sheet(classeur, feuille, "Feuil1");
     return XLSX.write(classeur, { type: "array", bookType: "xlsx" });
   }

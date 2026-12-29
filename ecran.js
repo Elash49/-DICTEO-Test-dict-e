@@ -29,7 +29,21 @@
     if (texte && annulable) minuteurInfo = setTimeout(() => informer(""), 8000);
   }
 
+  const cherche = () => $("recherche").value.replace(/\D/g, "");
+  function viderRecherche() {
+    $("recherche").value = "";
+    $("recherche").blur();
+  }
+
   function afficherLignes(nouvelles) {
+    // Une nouvelle ligne doit se voir : on quitte la recherche, sauf si Johanna est en train de taper.
+    if (!commande.lignes.length || (nouvelles && document.activeElement !== $("recherche"))) viderRecherche();
+    const filtre = cherche();
+    const trouvees = commande.lignes.filter(l => l.reference.includes(filtre)).length;
+    $("recherche-zone").hidden = !commande.lignes.length;
+    $("recherche-effacer").hidden = !$("recherche").value;
+    $("recherche-resultat").hidden = !filtre;
+    $("recherche-resultat").textContent = trouvees ? `${pluriel(trouvees, "ligne")} avec « ${filtre} »` : `Aucune ligne avec « ${filtre} »`;
     const presDuBas = innerHeight + scrollY > document.documentElement.scrollHeight - 200;
     const controles = Commande.controler(commande);
     const unites = commande.lignes.reduce((s, l) => s + (l.quantite || 0), 0);
@@ -41,7 +55,7 @@
     $("a-corriger").textContent = `Voir ${pluriel(aVoir, "ligne")} à vérifier`;
     $("annuler").disabled = !commande.lignes.length;
     $("nouvelle").disabled = !commande.lignes.length || !calme();
-    $("preparer").hidden = !commande.lignes.length;
+    $("preparer").hidden = !commande.lignes.length || !!filtre;
 
     $("lignes").replaceChildren(...commande.lignes.map((l, i) => {
       const { bloquant, messages } = controles[i];
@@ -55,6 +69,7 @@
       bouton.append(valeurs, ...messages.map(m => span("detail", m)));
       const li = document.createElement("li");
       li.append(bouton);
+      li.hidden = !l.reference.includes(filtre);
       return li;
     }));
     if (nouvelles && presDuBas) scrollTo(0, document.documentElement.scrollHeight);
@@ -129,6 +144,7 @@
   });
 
   $("micro").onclick = () => {
+    if (calme()) { viderRecherche(); afficherLignes(true); }
     if (!ecoute) return parler();
     if (etat !== "pause") return ecoute.pause();
     informer("");
@@ -179,7 +195,11 @@
     sauver();
     afficherLignes();
   };
+  $("recherche").oninput = () => { afficherLignes(); scrollTo(0, 0); };
+  $("recherche-effacer").onclick = () => { viderRecherche(); afficherLignes(); };
   const montrerPremiere = () => {
+    viderRecherche();
+    afficherLignes();
     const premiere = document.querySelector(".ligne.bloquant") || document.querySelector(".ligne.verifier");
     if (premiere) { premiere.scrollIntoView({ block: "center" }); premiere.focus({ preventScroll: true }); }
   };
@@ -216,7 +236,6 @@
     const aVoir = controles.filter(c => c.messages.length).length;
     $("fichier-resume").textContent = $("total").textContent;
     $("fichier-alerte").textContent = aVoir ? `Attention : ${pluriel(aVoir, "ligne")} encore à vérifier.` : "";
-    $("fichier-zeros").hidden = !commande.lignes.some(l => l.reference.startsWith("0"));
     $("apercu-lignes").replaceChildren(...commande.lignes.map(l => {
       const tr = document.createElement("tr");
       tr.insertCell().textContent = l.reference;
