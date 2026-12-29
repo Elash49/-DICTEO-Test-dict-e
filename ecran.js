@@ -41,6 +41,7 @@
     $("a-corriger").textContent = `Voir ${pluriel(aVoir, "ligne")} à vérifier`;
     $("annuler").disabled = !commande.lignes.length;
     $("nouvelle").disabled = !commande.lignes.length || !calme();
+    $("preparer").hidden = !commande.lignes.length;
 
     $("lignes").replaceChildren(...commande.lignes.map((l, i) => {
       const { bloquant, messages } = controles[i];
@@ -64,6 +65,7 @@
     $("micro").className = `principal ${etat === "ecoute" ? "ecoute" : calme() ? "" : "attente"}`;
     $("micro").disabled = etat === "arret";
     $("nouvelle").disabled = !commande.lignes.length || !calme();
+    $("preparer").disabled = !calme();
     const texte = `${commande.attente} ${provisoire}`.trim();
     $("entendu").hidden = etat === "repos";
     $("entendu").textContent = etat === "pause" ? "En pause : ce que tu dis n'est pas noté." : texte || (etat === "ecoute" ? "Référence, « quantité », nombre" : "");
@@ -177,10 +179,11 @@
     sauver();
     afficherLignes();
   };
-  $("a-corriger").onclick = () => {
+  const montrerPremiere = () => {
     const premiere = document.querySelector(".ligne.bloquant") || document.querySelector(".ligne.verifier");
     if (premiere) { premiere.scrollIntoView({ block: "center" }); premiere.focus({ preventScroll: true }); }
   };
+  $("a-corriger").onclick = montrerPremiere;
   $("nouvelle").onclick = () => {
     if (!confirm(`Effacer les ${pluriel(commande.lignes.length, "ligne")} et commencer une nouvelle commande ?`)) return;
     commande = Commande.nouvelle();
@@ -189,6 +192,44 @@
     afficherLignes();
     afficherMicro();
   };
+
+  // --- Fichier Excel -----------------------------------------------------------------
+
+  let fichier = null, adresse = "";
+  $("preparer").onclick = () => {
+    const controles = Commande.controler(commande);
+    const incompletes = controles.filter(c => c.bloquant).length;
+    if (incompletes) {
+      informer(`${pluriel(incompletes, "ligne")} à corriger ou à supprimer avant de créer le fichier.`);
+      return montrerPremiere();
+    }
+    informer("");
+    try {
+      fichier = new File([Export.creerExcel(commande)], Export.nomFichier(new Date()), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    } catch (e) { return informer("Le fichier Excel n'a pas pu être créé. Tes lignes sont gardées."); }
+    if (adresse) URL.revokeObjectURL(adresse);
+    adresse = URL.createObjectURL(fichier);
+    $("telecharger").href = adresse;
+    $("telecharger").download = fichier.name;
+    $("partager").hidden = !(navigator.canShare && navigator.canShare({ files: [fichier] }));
+
+    const aVoir = controles.filter(c => c.messages.length).length;
+    $("fichier-resume").textContent = $("total").textContent;
+    $("fichier-alerte").textContent = aVoir ? `Attention : ${pluriel(aVoir, "ligne")} encore à vérifier.` : "";
+    $("fichier-zeros").hidden = !commande.lignes.some(l => l.reference.startsWith("0"));
+    $("apercu-lignes").replaceChildren(...commande.lignes.map(l => {
+      const tr = document.createElement("tr");
+      tr.insertCell().textContent = l.reference;
+      tr.insertCell().textContent = l.quantite;
+      return tr;
+    }));
+    $("fichier").showModal();
+    $("fichier").scrollTop = $("apercu").scrollTop = 0;
+  };
+  $("partager").onclick = () => navigator.share({ files: [fichier] }).catch(e => {
+    if (e.name !== "AbortError") $("fichier-alerte").textContent = "Le partage n'a pas marché. Essaie Télécharger.";
+  });
+  $("fichier-fermer").onclick = () => $("fichier").close();
 
   // --- Démarrage ---------------------------------------------------------------------
 

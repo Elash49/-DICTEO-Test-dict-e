@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <title>Commande vocale</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="page">
@@ -21,6 +21,7 @@
   <button id="a-corriger" type="button" hidden></button>
   <p id="vide">Touche « Parler », puis dicte par exemple : « 0930 quantité 6 ».</p>
   <ol id="lignes"></ol>
+  <button id="preparer" type="button" hidden>Préparer le fichier Excel</button>
 </main>
 
 <footer>
@@ -56,9 +57,28 @@
   </form>
 </dialog>
 
-<script src="lecture.js?v=3"></script>
-<script src="commande.js?v=3"></script>
-<script src="micro.js?v=3"></script>
-<script src="ecran.js?v=3"></script>
+<dialog id="fichier" aria-labelledby="fichier-titre">
+  <h2 id="fichier-titre">Fichier Excel prêt</h2>
+  <p id="fichier-resume"></p>
+  <p id="fichier-alerte"></p>
+  <div id="apercu" tabindex="0">
+    <table>
+      <thead><tr><th scope="col">Référence</th><th scope="col">Quantité</th></tr></thead>
+      <tbody id="apercu-lignes"></tbody>
+    </table>
+  </div>
+  <p id="fichier-zeros">Dans Excel, le 0 du début disparaît (0930 devient 930). C'est normal : Izy-Sales reconnaît la référence.</p>
+  <button id="partager" class="principal" type="button">Partager</button>
+  <a id="telecharger">Télécharger</a>
+  <p>Ensuite, importe ce fichier dans Izy-Sales.</p>
+  <button id="fichier-fermer" type="button">Revenir à la commande</button>
+</dialog>
+
+<script src="xlsx.mini.min.js"></script>
+<script src="lecture.js?v=4"></script>
+<script src="commande.js?v=4"></script>
+<script src="export.js?v=4"></script>
+<script src="micro.js?v=4"></script>
+<script src="ecran.js?v=4"></script>
 </body>
 </html>

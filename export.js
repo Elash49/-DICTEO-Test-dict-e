@@ -1,0 +1,27 @@
+// Le fichier Excel pour Izy-Sales : colonne A = référence, colonne B = quantité, sans en-tête.
+// Comme dans le fichier déjà importé par Johanna, les deux colonnes sont des nombres :
+// 0930 y devient 930, et Izy-Sales la reconnaît quand même.
+(function (racine) {
+  "use strict";
+  const enNode = typeof module !== "undefined" && module.exports;
+  const XLSX = enNode ? require("./xlsx.mini.min.js") : racine.XLSX;
+  const { controler } = enNode ? require("./commande.js") : racine.Commande;
+
+  // Rend le contenu du fichier (ArrayBuffer). Refuse une commande vide ou incomplète.
+  function creerExcel(commande) {
+    if (!commande.lignes.length) throw new Error("La commande est vide.");
+    if (controler(commande).some(c => c.bloquant)) throw new Error("Il reste des lignes incomplètes.");
+    const classeur = XLSX.utils.book_new();
+    const feuille = XLSX.utils.aoa_to_sheet(commande.lignes.map(l => [Number(l.reference), l.quantite]));
+    XLSX.utils.book_append_sheet(classeur, feuille, "Feuil1");
+    return XLSX.write(classeur, { type: "array", bookType: "xlsx" });
+  }
+
+  const deux = n => String(n).padStart(2, "0");
+  const nomFichier = d =>
+    `commande-${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}-${deux(d.getHours())}h${deux(d.getMinutes())}.xlsx`;
+
+  const api = { creerExcel, nomFichier };
+  if (enNode) module.exports = api;
+  else racine.Export = api;
+})(typeof self !== "undefined" ? self : this);

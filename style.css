@@ -16,7 +16,9 @@ button.discret { border-color: transparent; background: none; padding: 8px 4px; 
 
 #a-corriger { width: 100%; margin-bottom: 10px; border-color: var(--rouge); color: var(--rouge); }
 #vide { color: var(--doux); margin: 24px 0; }
-#lignes { list-style: none; margin: 0; padding: 0 0 280px; }
+main { padding-bottom: 280px; }
+#lignes { list-style: none; margin: 0; padding: 0; }
+#preparer { width: 100%; margin-top: 8px; }
 #lignes li { margin-bottom: 8px; scroll-margin: 16px; }
 .ligne { display: block; width: 100%; min-height: 56px; padding: 12px 16px; text-align: left; color: var(--texte); border-color: var(--trait); font-weight: 400; }
 .ligne.verifier { border-color: #b7791f; }
@@ -43,3 +45,14 @@ dialog input { display: block; width: 100%; min-height: 52px; margin-top: 6px; p
 #erreur { color: var(--rouge); margin: 0 0 12px; font-size: 16px; }
 #erreur:empty { display: none; }
 #supprimer { width: 100%; margin-top: 10px; }
+
+#fichier p { margin: 0 0 12px; font-size: 16px; }
+#fichier p:empty { display: none; }
+#fichier-alerte { color: var(--orange); }
+#apercu { max-height: 32vh; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--trait); border-radius: 10px; }
+#apercu table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+#apercu th, #apercu td { padding: 6px 14px; text-align: right; border-bottom: 1px solid var(--trait); }
+#apercu th:first-child, #apercu td:first-child { text-align: left; }
+#apercu th { position: sticky; top: 0; background: #fff; font-size: 16px; }
+#fichier button, #telecharger { width: 100%; margin-bottom: 12px; }
+#telecharger { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid var(--action); border-radius: 12px; color: var(--action); font-weight: 600; text-decoration: none; }
