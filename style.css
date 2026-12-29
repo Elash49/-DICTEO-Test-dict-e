@@ -54,8 +54,11 @@ dialog input { display: block; width: 100%; min-height: 52px; margin-top: 6px; p
 
 #fichier p { margin: 0 0 12px; font-size: 16px; }
 #fichier p:empty { display: none; }
+#fichier-titre { outline: none; }
+#magasin { font-size: 20px; }
+#magasin-erreur { color: var(--rouge); }
 #fichier-alerte { color: var(--orange); }
-#apercu { max-height: 32vh; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--trait); border-radius: 10px; }
+#apercu { max-height: 24vh; overflow-y: auto; margin-bottom: 12px; border: 1px solid var(--trait); border-radius: 10px; }
 #apercu table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 #apercu th, #apercu td { padding: 6px 14px; text-align: right; border-bottom: 1px solid var(--trait); }
 #apercu th:first-child, #apercu td:first-child { text-align: left; }

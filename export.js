@@ -18,8 +18,11 @@
   }
 
   const deux = n => String(n).padStart(2, "0");
-  const nomFichier = d =>
-    `commande-${d.getFullYear()}-${deux(d.getMonth() + 1)}-${deux(d.getDate())}-${deux(d.getHours())}h${deux(d.getMinutes())}.xlsx`;
+  // « Nom du magasin - 29-12-2026.xlsx », sans les caractères interdits dans un nom de fichier.
+  function nomFichier(magasin, d) {
+    const nom = magasin.replace(/[\\/:*?"<>|\x00-\x1f]/g, " ").replace(/\s+/g, " ").replace(/^[ .]+|[ .]+$/g, "");
+    return `${nom || "Commande"} - ${deux(d.getDate())}-${deux(d.getMonth() + 1)}-${d.getFullYear()}.xlsx`;
+  }
 
   const api = { creerExcel, nomFichier };
   if (enNode) module.exports = api;

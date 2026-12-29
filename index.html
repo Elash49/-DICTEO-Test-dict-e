@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <title>Commande vocale</title>
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="page">
@@ -67,9 +67,13 @@
 </dialog>
 
 <dialog id="fichier" aria-labelledby="fichier-titre">
-  <h2 id="fichier-titre">Fichier Excel prêt</h2>
+  <h2 id="fichier-titre" tabindex="-1">Fichier Excel prêt</h2>
   <p id="fichier-resume"></p>
   <p id="fichier-alerte"></p>
+  <label>Nom du magasin
+    <input id="magasin" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60">
+  </label>
+  <p id="magasin-erreur" role="alert"></p>
   <div id="apercu" tabindex="0">
     <table>
       <thead><tr><th scope="col">Référence</th><th scope="col">Quantité</th></tr></thead>
@@ -83,10 +87,10 @@
 </dialog>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="lecture.js?v=9"></script>
-<script src="commande.js?v=9"></script>
-<script src="export.js?v=9"></script>
-<script src="micro.js?v=9"></script>
-<script src="ecran.js?v=9"></script>
+<script src="lecture.js?v=10"></script>
+<script src="commande.js?v=10"></script>
+<script src="export.js?v=10"></script>
+<script src="micro.js?v=10"></script>
+<script src="ecran.js?v=10"></script>
 </body>
 </html>

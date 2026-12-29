@@ -5,7 +5,7 @@
   const { lireDictee, ALERTES } = enNode ? require("./lecture.js") : racine.Lecture;
 
   // attente : texte final déjà reçu, mais dont la dernière ligne n'a pas encore sa quantité.
-  const nouvelle = () => ({ lignes: [], attente: "", prochainId: 1 });
+  const nouvelle = () => ({ lignes: [], attente: "", prochainId: 1, magasin: "" });
 
   function ajouter(commande, { reference, quantite, notes = [], validee = false }) {
     const ligne = { id: commande.prochainId++, reference, quantite, notes, validee };

@@ -236,7 +236,29 @@
 
   // --- Fichier Excel -----------------------------------------------------------------
 
-  let fichier = null, adresse = "";
+  let contenu = null, fichier = null, adresse = "";
+  // Le nom du magasin est tapé par l'utilisatrice, et reste sur le téléphone et dans le fichier.
+  function nommer() {
+    fichier = new File([contenu], Export.nomFichier($("magasin").value, new Date()), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    if (adresse) URL.revokeObjectURL(adresse);
+    adresse = URL.createObjectURL(fichier);
+    $("telecharger").href = adresse;
+    $("telecharger").download = fichier.name;
+  }
+  function magasinIndique() {
+    if ($("magasin").value.trim()) return true;
+    $("magasin-erreur").textContent = "Indique d'abord le nom du magasin.";
+    $("magasin").focus();
+    return false;
+  }
+  $("magasin").oninput = () => {
+    commande.magasin = $("magasin").value;
+    $("magasin-erreur").textContent = "";
+    sauver();
+    nommer();
+  };
+  $("magasin").onkeydown = e => { if (e.key === "Enter") $("magasin").blur(); };
+  $("telecharger").onclick = e => { if (!magasinIndique()) e.preventDefault(); };
   $("preparer").onclick = () => {
     const controles = Commande.controler(commande);
     const incompletes = controles.filter(c => c.bloquant).length;
@@ -246,12 +268,11 @@
     }
     informer("");
     try {
-      fichier = new File([Export.creerExcel(commande)], Export.nomFichier(new Date()), { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+      contenu = Export.creerExcel(commande);
+      $("magasin").value = commande.magasin || "";
+      $("magasin-erreur").textContent = "";
+      nommer();
     } catch (e) { return informer("Le fichier Excel n'a pas pu être créé. Tes lignes sont gardées."); }
-    if (adresse) URL.revokeObjectURL(adresse);
-    adresse = URL.createObjectURL(fichier);
-    $("telecharger").href = adresse;
-    $("telecharger").download = fichier.name;
     $("partager").hidden = !(navigator.canShare && navigator.canShare({ files: [fichier] }));
 
     const aVoir = controles.filter(c => c.messages.length).length;
@@ -264,11 +285,16 @@
       return tr;
     }));
     $("fichier").showModal();
+    $(commande.magasin ? "fichier-titre" : "magasin").focus();
     $("fichier").scrollTop = $("apercu").scrollTop = 0;
   };
-  $("partager").onclick = () => navigator.share({ files: [fichier] }).catch(e => {
-    if (e.name !== "AbortError") $("fichier-alerte").textContent = "Le partage n'a pas marché. Essaie Télécharger.";
-  });
+  $("partager").onclick = () => {
+    if (!magasinIndique()) return;
+    // « title » peut préremplir l'objet du mail, selon l'appli de mail.
+    navigator.share({ files: [fichier], title: `Commande ${$("magasin").value.trim()}` }).catch(e => {
+      if (e.name !== "AbortError") $("fichier-alerte").textContent = "Le partage n'a pas marché. Essaie Télécharger.";
+    });
+  };
   $("fichier-fermer").onclick = () => $("fichier").close();
 
   // --- Démarrage ---------------------------------------------------------------------
