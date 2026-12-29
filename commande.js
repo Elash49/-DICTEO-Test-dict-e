@@ -23,9 +23,9 @@
 
   // Reçoit un morceau de texte final. L'iPhone peut couper une ligne en deux
   // (« 09 30 » puis « quantité six ») : on attend alors la suite avant de l'ajouter.
-  function recevoir(commande, texte) {
+  function recevoir(commande, texte, connues) {
     commande.attente = `${commande.attente} ${texte}`.trim();
-    const lues = lireDictee(commande.attente);
+    const lues = lireDictee(commande.attente, connues);
     const derniere = lues[lues.length - 1];
     if (derniere && (derniere.quantite === null || derniere.quantite >= 1000)) return [];
     return verser(commande, lues);
@@ -33,8 +33,8 @@
 
   // Fin de l'écoute : ce qui attendait devient des lignes, même incomplètes.
   // « provisoire » est le texte que l'iPhone n'avait pas encore confirmé.
-  function cloturer(commande, provisoire = "") {
-    const ajoutees = verser(commande, lireDictee(`${commande.attente} ${provisoire}`));
+  function cloturer(commande, provisoire = "", connues) {
+    const ajoutees = verser(commande, lireDictee(`${commande.attente} ${provisoire}`, connues));
     if (provisoire && ajoutees.length) ajoutees[ajoutees.length - 1].notes.push("Dictée coupée pendant cette ligne");
     return ajoutees;
   }
@@ -54,6 +54,21 @@
 
   // « 930 » : le 0 du début n'a sans doute pas été dit. On le propose, sans jamais l'ajouter tout seul.
   const proposer = reference => /^\d{3}$/.test(reference) ? `0${reference}` : "";
+
+  // Après une correction, rend la nouvelle liste des références à compléter toutes seules :
+  // 930 corrigé en 0930 est retenu ; une référence retenue puis corrigée est oubliée.
+  function retenir(connues, avant, apres) {
+    if (avant === apres) return connues;
+    if (proposer(avant) === apres) return connues.includes(apres) ? connues : [...connues, apres];
+    return connues.filter(r => r !== avant);
+  }
+
+  // Complète les lignes déjà dictées ; rend leur nombre.
+  function completer(commande, connues) {
+    const lignes = commande.lignes.filter(l => connues.includes(proposer(l.reference)));
+    lignes.forEach(l => { l.reference = proposer(l.reference); });
+    return lignes.length;
+  }
 
   // Alertes de toutes les lignes, dans l'ordre : [{ bloquant, messages }]
   function controler(commande) {
@@ -84,7 +99,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { nouvelle, ajouter, recevoir, cloturer, modifier, supprimer, retablir, controler, proposer, restaurer };
+  const api = { nouvelle, ajouter, recevoir, cloturer, modifier, supprimer, retablir, controler, proposer, retenir, completer, restaurer };
   if (enNode) module.exports = api;
   else racine.Commande = api;
 })(typeof self !== "undefined" ? self : this);

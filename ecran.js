@@ -1,14 +1,16 @@
 // L'écran de commande : relie la commande, le micro et les boutons.
 (function () {
   "use strict";
-  const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise";
+  const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise", CLE_CONNUES = "references-retenues";
   const $ = id => document.getElementById(id);
   const calme = () => etat === "repos" || etat === "pause";   // rien n'est en train d'être dicté
   const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? "s" : ""}`;
 
   let commande = Commande.nouvelle();
   try { commande = Commande.restaurer(localStorage.getItem(CLE)) || commande; } catch (e) {}
-  if (commande.attente) Commande.cloturer(commande);   // la page s'était fermée en pleine dictée
+  let connues = [];
+  try { const c = JSON.parse(localStorage.getItem(CLE_CONNUES)); if (Array.isArray(c)) connues = c.filter(r => /^0\d{3}$/.test(r)); } catch (e) {}
+  if (commande.attente) Commande.cloturer(commande, "", connues);   // la page s'était fermée en pleine dictée
 
   let ecoute = null, etat = "repos", provisoire = "", retiree = null, idFiche = null;
   let aVerifier = false, minuteurInfo = 0, minuteurSilence = 0;
@@ -107,7 +109,7 @@
         clearTimeout(minuteurSilence);
         provisoire = enCours;
         if (final) {
-          const nouvelles = Commande.recevoir(commande, final);
+          const nouvelles = Commande.recevoir(commande, final, connues);
           sauver();
           if (nouvelles.length) { informer(""); afficherLignes(true); }
         }
@@ -115,7 +117,7 @@
       },
       surPause(reste) {
         clearTimeout(minuteurSilence);
-        Commande.cloturer(commande, reste);
+        Commande.cloturer(commande, reste, connues);
         provisoire = "";
         sauver();
         afficherLignes(true);
@@ -123,7 +125,7 @@
       },
       surFin(message, reste) {
         clearTimeout(minuteurSilence);
-        Commande.cloturer(commande, reste);
+        Commande.cloturer(commande, reste, connues);
         provisoire = "";
         ecoute = null;
         etat = "repos";
@@ -159,7 +161,7 @@
     const proposee = ligne ? Commande.proposer(ligne.reference) : "";
     $("reference").value = proposee || (ligne ? ligne.reference : "");
     $("fiche-note").hidden = !proposee;
-    $("fiche-note").textContent = proposee ? `J'ai entendu ${ligne.reference}. Je propose ${proposee} : vérifie, puis enregistre.` : "";
+    $("fiche-note").textContent = proposee ? `J'ai entendu ${ligne.reference}. Je propose ${proposee} : vérifie, puis enregistre. Je le retiendrai pour la prochaine fois.` : "";
     $("quantite").value = ligne && ligne.quantite ? ligne.quantite : "";
     $("erreur").textContent = "";
     $("supprimer").hidden = !ligne;
@@ -172,13 +174,29 @@
     if (!/^\d{4}$/.test(reference)) { $("erreur").textContent = "La référence doit avoir exactement 4 chiffres."; $("reference").focus(); return; }
     if (!/^\d+$/.test(quantite) || Number(quantite) < 1) { $("erreur").textContent = "Indique une quantité d'au moins 1."; $("quantite").focus(); return; }
     const ajout = idFiche === null;
-    if (ajout) Commande.ajouter(commande, { reference, quantite: Number(quantite) });
-    else Commande.modifier(commande, idFiche, reference, Number(quantite));
     informer("");
+    if (ajout) Commande.ajouter(commande, { reference, quantite: Number(quantite) });
+    else {
+      const avant = commande.lignes.find(l => l.id === idFiche).reference;
+      Commande.modifier(commande, idFiche, reference, Number(quantite));
+      apprendre(avant, reference);
+    }
     sauver();
     afficherLignes(ajout);
     $("fiche").close();
   };
+
+  function apprendre(avant, apres) {
+    const nouvelles = Commande.retenir(connues, avant, apres);
+    if (nouvelles === connues || nouvelles.join() === connues.join()) return;
+    const retenue = nouvelles.length > connues.length;
+    connues = nouvelles;
+    let gardee = true;
+    try { localStorage.setItem(CLE_CONNUES, JSON.stringify(connues)); } catch (e) { gardee = false; }
+    const autres = Commande.completer(commande, connues);
+    if (!retenue) informer(`${avant} n'est plus retenue : je redemanderai pour « ${avant.slice(1)} ».`);
+    else if (gardee) informer(`C'est retenu : « ${avant} » donnera ${apres}.${autres ? ` ${autres > 1 ? `${autres} autres lignes complétées` : "1 autre ligne complétée"}.` : ""}`);
+  }
 
   function retirer(id) {
     const r = Commande.supprimer(commande, id);

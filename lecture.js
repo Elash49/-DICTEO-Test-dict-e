@@ -121,7 +121,9 @@
 
   // --- 3. Construction des lignes ----------------------------------------------------
 
-  function lireDictee(texte) {
+  // « connues » : références en 0 déjà confirmées par Johanna (["0930"]), dites sans leur zéro.
+  function lireDictee(texte, connues = []) {
+    const connue = fin => /^\d{3}$/.test(fin) && connues.includes(`0${fin}`);
     const lignes = [];
     const groupes = decouper(texte || "");
     let ouverte = null;   // ligne qui attend sa quantité
@@ -130,7 +132,8 @@
     const coller = nombres => nombres.map(n => n.chiffres).join("");
 
     function ajouter(nombres, reference) {
-      ouverte = { reference: reference || coller(nombres), quantite: null, entendu: nombres.map(n => n.source).join(" "), alertes: [] };
+      const lue = reference || coller(nombres);
+      ouverte = { reference: connue(lue) ? `0${lue}` : lue, quantite: null, entendu: nombres.map(n => n.source).join(" "), alertes: [] };
       nombres.filter(n => n.doute).forEach(n => alerter(ouverte, ALERTES.VERIFIER, n.doute));
       lignes.push(ouverte);
       return ouverte;
@@ -204,12 +207,21 @@
       if (!ouverte) ajouter([]);
       if (!n.length) { ouverte = null; return; }
 
-      const seul = n.length === 1 && !n[0].special ? n[0].chiffres : "";
+      // « 509 30 » : la quantité 5 s'est collée au début de 0930. Les 4 derniers chiffres sont la référence.
+      const aCheval = n.length === 2 && !n[1].special && n[1].chiffres.length < 3 && /^[1-9]\d{4,6}$/.test(coller(n));
+      const seul = (n.length === 1 || aCheval) && !n[0].special ? coller(n) : "";
       const separes = n.length === 2 && n[0].chiffres.length === 1 && n[1].chiffres.length === 3;   // « 5 930 »
       if (suivant === "quantite" && (seul.length > 4 || /^[1-9]\d{3}$/.test(seul))) {
         // « quantité 60930 quantité 3 » : quantité et référence suivante collées.
         // « quantité 5930 quantité 7 » : pareil, avec 0930 dit « neuf cent trente » (essai du 29 décembre).
-        const coupe = Math.max(1, seul.length - 4), message = `Chiffres collés, entendu « ${seul} » : vérifie`;
+        // « quantité 12930 » : 12 puis 0930 si cette référence est connue, sinon 1 puis 2930.
+        const sansZero = !aCheval && seul.length <= 6 && connue(seul.slice(-3));
+        const coupe = sansZero ? seul.length - 3 : Math.max(1, seul.length - 4);
+        const entendu = `entendu « ${n.map(x => x.source).join(" ")} »`;
+        // « 50930 » : 50 puis « 930 », ou 5 puis « 0930 » ? Impossible à savoir.
+        const message = sansZero && coupe > 1 && seul[coupe - 1] === "0"
+          ? `Quantité ${seul.slice(0, coupe)} ou ${seul.slice(0, coupe - 1)} ? Chiffres collés, ${entendu}`
+          : `Chiffres collés, ${entendu} : vérifie`;
         const precedente = ouverte;
         quantifier(n[0], seul.slice(0, coupe));
         alerter(precedente, ALERTES.VERIFIER, message);
