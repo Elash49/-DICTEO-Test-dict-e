@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Essai du traducteur</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 20px 16px 48px; max-width: 560px; font: 18px/1.45 -apple-system, "Segoe UI", sans-serif; color: #1d2329; background: #f5f6f7; }
+  h1 { font-size: 22px; margin: 0 0 16px; }
+  label { display: block; font-weight: 600; margin-bottom: 8px; }
+  textarea { width: 100%; padding: 12px; border: 1px solid #8b959f; border-radius: 10px; font: inherit; }
+  #bilan { margin: 16px 0 8px; font-weight: 600; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { background: #fff; border: 1px solid #d8dde2; border-radius: 12px; padding: 12px 16px; margin-bottom: 8px; }
+  li.verifier { border-color: #b7791f; }
+  li.bloquant { border-color: #b3261e; }
+  .ligne { display: flex; justify-content: space-between; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .detail { font-size: 16px; margin: 4px 0 0; }
+  .verifier .detail { color: #855208; }
+  .bloquant .detail { color: #9c1c15; }
+</style>
+</head>
+<body>
+<h1>Essai du traducteur</h1>
+<label for="texte">Texte écrit par l'iPhone</label>
+<textarea id="texte" rows="6">44 50 quantité 12 09 30 quantité six 71 28 quantité un 78 92 quantité 24 0605 quantité 10 30/10/17 quantité trois 82 64 quantité deux 15 90 quantité 36 00 72 quantité quatre 63 81 quantité huit</textarea>
+<p id="bilan" aria-live="polite"></p>
+<ol id="lignes"></ol>
+<script src="lecture.js"></script>
+<script>
+const { lireDictee, ALERTES } = Lecture;
+const element = (balise, classe, texte) => Object.assign(document.createElement(balise), { className: classe, textContent: texte });
+
+function afficher() {
+  const lignes = lireDictee(document.getElementById("texte").value);
+  const alertes = lignes.filter(l => l.alertes.length).length;
+  document.getElementById("bilan").textContent =
+    `Lignes : ${lignes.length}, dont ${alertes} à vérifier`;
+  document.getElementById("lignes").replaceChildren(...lignes.map(l => {
+    const bloquant = l.alertes.some(a => a.code === ALERTES.REFERENCE || a.code === ALERTES.QUANTITE);
+    const li = element("li", bloquant ? "bloquant" : l.alertes.length ? "verifier" : "", "");
+    const ligne = element("div", "ligne", "");
+    ligne.append(element("span", "", l.reference || "?"), element("span", "", `× ${l.quantite ?? "?"}`));
+    li.append(ligne, ...l.alertes.map(a => element("p", "detail", a.message)));
+    return li;
+  }));
+}
+document.getElementById("texte").oninput = afficher;
+afficher();
+</script>
+</body>
+</html>

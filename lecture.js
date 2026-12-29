@@ -204,17 +204,20 @@
       if (!ouverte) ajouter([]);
       if (!n.length) { ouverte = null; return; }
 
-      if (suivant === "quantite" && coller(n).length === 4) {
-        // « 0930 quantité 7128 quantité 6 » : une quantité a sans doute été oubliée.
+      const seul = n.length === 1 && !n[0].special ? n[0].chiffres : "";
+      const separes = n.length === 2 && n[0].chiffres.length === 1 && n[1].chiffres.length === 3;   // « 5 930 »
+      if (suivant === "quantite" && (seul.length > 4 || /^[1-9]\d{3}$/.test(seul))) {
+        // « quantité 60930 quantité 3 » : quantité et référence suivante collées.
+        // « quantité 5930 quantité 7 » : pareil, avec 0930 dit « neuf cent trente » (essai du 29 décembre).
+        const coupe = Math.max(1, seul.length - 4), message = `Chiffres collés, entendu « ${seul} » : vérifie`;
+        const precedente = ouverte;
+        quantifier(n[0], seul.slice(0, coupe));
+        alerter(precedente, ALERTES.VERIFIER, message);
+        alerter(ajouter(n, seul.slice(coupe)), ALERTES.VERIFIER, message);
+      } else if (suivant === "quantite" && coller(n).length === 4 && !separes) {
+        // « 0930 quantité 71 28 quantité 6 » : une quantité a sans doute été oubliée.
         ouverte = null;
         alerter(ajouter(n), ALERTES.VERIFIER, "La quantité précédente semble manquer");
-      } else if (suivant === "quantite" && n.length === 1 && n[0].chiffres.length > 4 && !n[0].special) {
-        // « quantité 60930 quantité 3 » : quantité et référence suivante collées.
-        const c = n[0].chiffres, message = "Quantité et référence suivante étaient collées";
-        const precedente = ouverte;
-        quantifier(n[0], c.slice(0, -4));
-        alerter(precedente, ALERTES.VERIFIER, message);
-        alerter(ajouter(n, c.slice(-4)), ALERTES.VERIFIER, message);
       } else {
         quantifier(n[0]);
         lireSuite(n.slice(1), suivant === "quantite");

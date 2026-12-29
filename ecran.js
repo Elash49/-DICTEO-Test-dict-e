@@ -156,7 +156,10 @@
   function ouvrirFiche(ligne) {
     idFiche = ligne ? ligne.id : null;
     $("fiche-titre").textContent = ligne ? "Corriger la ligne" : "Ajouter une ligne";
-    $("reference").value = ligne ? ligne.reference : "";
+    const proposee = ligne ? Commande.proposer(ligne.reference) : "";
+    $("reference").value = proposee || (ligne ? ligne.reference : "");
+    $("fiche-note").hidden = !proposee;
+    $("fiche-note").textContent = proposee ? `J'ai entendu ${ligne.reference}. Je propose ${proposee} : vérifie, puis enregistre.` : "";
     $("quantite").value = ligne && ligne.quantite ? ligne.quantite : "";
     $("erreur").textContent = "";
     $("supprimer").hidden = !ligne;

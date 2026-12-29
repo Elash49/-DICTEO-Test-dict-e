@@ -52,6 +52,9 @@
   }
   const retablir = (commande, { position, ligne }) => commande.lignes.splice(position, 0, ligne);
 
+  // « 930 » : le 0 du début n'a sans doute pas été dit. On le propose, sans jamais l'ajouter tout seul.
+  const proposer = reference => /^\d{3}$/.test(reference) ? `0${reference}` : "";
+
   // Alertes de toutes les lignes, dans l'ordre : [{ bloquant, messages }]
   function controler(commande) {
     const vues = new Set();
@@ -59,7 +62,10 @@
       const referenceOk = /^\d{4}$/.test(l.reference);
       const quantiteOk = Number.isInteger(l.quantite) && l.quantite > 0;
       const messages = [];
-      if (!referenceOk) messages.push("Référence incomplète : il faut 4 chiffres");
+      if (!referenceOk) {
+        const proposee = proposer(l.reference);
+        messages.push(proposee ? `Référence incomplète. Est-ce ${proposee} ? Touche pour vérifier` : "Référence incomplète : il faut 4 chiffres");
+      }
       if (!quantiteOk) messages.push("Quantité manquante");
       messages.push(...l.notes);
       if (referenceOk && vues.has(l.reference) && !l.validee) messages.push("Référence déjà dictée");
@@ -78,7 +84,7 @@
     } catch (e) { return null; }
   }
 
-  const api = { nouvelle, ajouter, recevoir, cloturer, modifier, supprimer, retablir, controler, restaurer };
+  const api = { nouvelle, ajouter, recevoir, cloturer, modifier, supprimer, retablir, controler, proposer, restaurer };
   if (enNode) module.exports = api;
   else racine.Commande = api;
 })(typeof self !== "undefined" ? self : this);
