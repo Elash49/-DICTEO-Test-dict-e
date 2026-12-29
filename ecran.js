@@ -1,7 +1,7 @@
 // L'écran de commande : relie la commande, le micro et les boutons.
 (function () {
   "use strict";
-  const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise", CLE_CONNUES = "references-retenues";
+  const CLE = "commande-en-cours", CLE_ECOUTE = "micro-deja-utilise", CLE_CONNUES = "references-retenues", CLE_THEME = "theme";
   const $ = id => document.getElementById(id);
   const installee = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;   // ouverte depuis l'écran d'accueil
   const calme = () => etat === "repos" || etat === "pause";   // rien n'est en train d'être dicté
@@ -96,6 +96,7 @@
     const vide = !commande.lignes.length;
     $("annuler").disabled = vide;
     $("nouvelle").disabled = $("preparer").disabled = vide || !calme();
+    $("theme").disabled = !calme();
   }
 
   function afficherMicro() {
@@ -203,6 +204,7 @@
     $("erreur").textContent = "";
     $("supprimer").hidden = !ligne;
     $("fiche").showModal();
+    afficherTheme();
   }
 
   $("fiche").querySelector("form").onsubmit = e => {
@@ -327,6 +329,7 @@
       return tr;
     }));
     $("fichier").showModal();
+    afficherTheme();
     $(commande.magasin ? "fichier-titre" : "magasin").focus();
     $("fichier").scrollTop = $("apercu").scrollTop = 0;
   };
@@ -339,8 +342,27 @@
   };
   $("fichier-fermer").onclick = () => $("fichier").close();
 
+  // --- Thème -------------------------------------------------------------------------
+
+  const clair = () => document.documentElement.dataset.theme === "clair";
+  function afficherTheme() {
+    $("theme").setAttribute("aria-label", clair() ? "Passer au thème sombre" : "Passer au thème clair");
+    $("theme").querySelector("use").setAttribute("href", clair() ? "#i-lune" : "#i-soleil");
+    // Couleur de la barre de l'heure : la même que le haut de l'écran, assombrie quand une fenêtre est ouverte.
+    const ouverte = $("fiche").open || $("fichier").open;
+    document.querySelector("meta[name=theme-color]").content = clair() ? (ouverte ? "#344d5e" : "#8fcdf5") : (ouverte ? "#0f334f" : "#2583c9");
+  }
+  $("theme").onclick = () => {
+    const nouveau = clair() ? "sombre" : "clair";
+    document.documentElement.dataset.theme = nouveau;
+    try { localStorage.setItem(CLE_THEME, nouveau); } catch (e) {}
+    afficherTheme();
+  };
+  $("fiche").onclose = $("fichier").onclose = afficherTheme;
+
   // --- Démarrage ---------------------------------------------------------------------
 
   afficherLignes();
   afficherMicro();
+  afficherTheme();
 })();
