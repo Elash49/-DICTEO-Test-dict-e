@@ -6,37 +6,54 @@
 <meta name="robots" content="noindex">
 <meta name="format-detection" content="telephone=no">
 <title>Commande vocale</title>
-<meta name="theme-color" content="#f5f6f7">
+<meta name="theme-color" content="#2583c9">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Commande">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icone-192.png">
 <link rel="apple-touch-icon" href="icone-180.png">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
+<svg hidden>
+  <symbol id="i-micro" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4.4" height="14" rx="1.6"/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6"/></symbol>
+  <symbol id="i-loupe" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></symbol>
+  <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M8 5 4 9l4 4M4 9h10a5.5 5.5 0 0 1 0 11h-3"/></symbol>
+  <symbol id="i-clavier" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2.5"/><path d="M7 10h.01M11 10h.01M15 10h.01M8 14h8"/></symbol>
+  <symbol id="i-valider" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alerte" viewBox="0 0 24 24"><path d="M12 4 3 19.5h18zM12 10v4M12 16.8v.01"/></symbol>
+  <symbol id="i-nouvelle" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-magasin" viewBox="0 0 24 24"><path d="M4 10v9h16v-9M3 9l2-5h14l2 5c0 3-4 3-4.5 0-.5 3-4.5 3-4.5 0-.5 3-4.5 3-4.5 0C7 12 3 12 3 9zM10 19v-5h4v5"/></symbol>
+  <symbol id="i-fichier" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7M12.5 13v4"/></symbol>
+  <symbol id="i-partager" viewBox="0 0 24 24"><path d="M12 15V4M8 7.5 12 4l4 3.5M6 11v9h12v-9"/></symbol>
+</svg>
+
+<div id="ecran">
 <header class="page">
-  <div>
+  <div class="titre">
     <h1>Commande</h1>
-    <p id="total"></p>
+    <button id="nouvelle" type="button"><svg aria-hidden="true"><use href="#i-nouvelle"/></svg>Nouvelle</button>
   </div>
-  <button id="nouvelle" class="discret" type="button">Nouvelle</button>
+  <p id="total"><span id="total-lignes"></span> <span id="total-unites"></span></p>
+  <div id="recherche-zone" hidden>
+    <div class="cherche">
+      <svg aria-hidden="true"><use href="#i-loupe"/></svg>
+      <input id="recherche" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Rechercher une référence" aria-label="Rechercher une référence">
+      <button id="recherche-effacer" type="button" hidden>Effacer</button>
+    </div>
+    <p id="recherche-resultat" role="status" hidden></p>
+  </div>
 </header>
 
-<div id="recherche-zone" class="page" hidden>
-  <div class="champ">
-    <input id="recherche" type="text" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="Rechercher une référence" aria-label="Rechercher une référence">
-    <button id="recherche-effacer" type="button" hidden>Effacer</button>
-  </div>
-  <p id="recherche-resultat" role="status" hidden></p>
+<div id="defile">
+  <main class="page">
+    <button id="a-corriger" type="button" hidden></button>
+    <p id="vide">Touche « Parler », puis dicte par exemple : « 0240 quantité 6 ».</p>
+    <ol id="lignes"></ol>
+  </main>
 </div>
-
-<main class="page">
-  <button id="a-corriger" type="button" hidden></button>
-  <p id="vide">Touche « Parler », puis dicte par exemple : « 0240 quantité 6 ».</p>
-  <ol id="lignes"></ol>
-  <button id="preparer" type="button" hidden>Valider la commande</button>
-</main>
 
 <footer>
   <div class="page">
@@ -44,59 +61,68 @@
       <span id="info-texte"></span>
       <button id="retablir" type="button" hidden>Rétablir</button>
     </div>
-    <p id="entendu" hidden></p>
-    <button id="micro" class="principal" type="button">Parler</button>
-    <div class="rang">
-      <button id="annuler" type="button">Annuler la dernière</button>
-      <button id="clavier" type="button">Saisir au clavier</button>
+    <p id="note-pause" hidden>En pause : ce que tu dis n'est pas noté.</p>
+    <button id="micro" type="button">
+      <span id="parler" class="parler"><span class="rond"><svg aria-hidden="true"><use href="#i-micro"/></svg></span><span id="parler-texte">Parler</span></span>
+      <span id="panneau" class="panneau" hidden>
+        <span class="panneau-texte"><span id="panneau-titre"></span><span id="barres" aria-hidden="true"></span><span id="entendu"></span></span>
+        <span class="panneau-pause"><svg aria-hidden="true"><use href="#i-pause"/></svg>Pause</span>
+      </span>
+    </button>
+    <div class="outils">
+      <button id="annuler" type="button" aria-label="Annuler la dernière ligne"><svg aria-hidden="true"><use href="#i-annuler"/></svg>Annuler</button>
+      <button id="clavier" type="button" aria-label="Clavier : ajouter une ligne"><svg aria-hidden="true"><use href="#i-clavier"/></svg>Clavier</button>
+      <button id="preparer" type="button" aria-label="Valider la commande"><svg aria-hidden="true"><use href="#i-valider"/></svg>Valider</button>
     </div>
   </div>
 </footer>
+</div>
 
 <dialog id="fiche" aria-labelledby="fiche-titre">
   <form method="dialog" novalidate>
     <h2 id="fiche-titre"></h2>
     <p id="fiche-note" hidden></p>
     <label>Référence (4 chiffres)
-      <input id="reference" inputmode="numeric" autocomplete="off" maxlength="12">
+      <span class="champ"><input id="reference" inputmode="numeric" autocomplete="off" maxlength="12"></span>
     </label>
     <label>Quantité
-      <input id="quantite" inputmode="numeric" autocomplete="off" maxlength="6">
+      <span class="champ"><input id="quantite" inputmode="numeric" autocomplete="off" maxlength="6"></span>
     </label>
     <p id="erreur" role="alert"></p>
-    <div class="rang">
-      <button id="fermer" type="button">Fermer</button>
-      <button class="principal" type="submit">Enregistrer</button>
-    </div>
+    <button class="plein" type="submit">Enregistrer</button>
+    <button id="fermer" type="button">Fermer</button>
     <button id="supprimer" class="danger" type="button">Supprimer la ligne</button>
   </form>
 </dialog>
 
 <dialog id="fichier" aria-labelledby="fichier-titre">
-  <h2 id="fichier-titre" tabindex="-1">Fichier Excel prêt</h2>
+  <h2 id="fichier-titre" tabindex="-1">Commande prête</h2>
   <p id="fichier-resume"></p>
   <p id="fichier-alerte"></p>
   <label>Nom du magasin
-    <input id="magasin" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60">
+    <span class="champ"><svg aria-hidden="true"><use href="#i-magasin"/></svg><input id="magasin" type="text" autocomplete="off" autocapitalize="words" enterkeyhint="done" maxlength="60"></span>
   </label>
   <p id="magasin-erreur" role="alert"></p>
-  <div id="apercu" tabindex="0">
-    <table>
-      <thead><tr><th scope="col">Référence</th><th scope="col">Quantité</th></tr></thead>
-      <tbody id="apercu-lignes"></tbody>
-    </table>
-  </div>
-  <button id="partager" class="principal" type="button">Partager</button>
+  <div class="fichier-nom"><svg aria-hidden="true"><use href="#i-fichier"/></svg><span id="fichier-nom"></span></div>
+  <details id="contenu">
+    <summary>Voir le contenu du fichier</summary>
+    <div id="apercu" tabindex="0">
+      <table>
+        <thead><tr><th scope="col">Référence</th><th scope="col">Quantité</th></tr></thead>
+        <tbody id="apercu-lignes"></tbody>
+      </table>
+    </div>
+  </details>
+  <button id="partager" class="plein" type="button"><svg aria-hidden="true"><use href="#i-partager"/></svg>Partager le fichier</button>
   <a id="telecharger">Télécharger</a>
-  <p>Ensuite, importe ce fichier dans Izy-Sales.</p>
   <button id="fichier-fermer" type="button">Revenir à la commande</button>
 </dialog>
 
 <script src="xlsx.mini.min.js"></script>
-<script src="lecture.js?v=11"></script>
-<script src="commande.js?v=11"></script>
-<script src="export.js?v=11"></script>
-<script src="micro.js?v=11"></script>
-<script src="ecran.js?v=11"></script>
+<script src="lecture.js?v=14"></script>
+<script src="commande.js?v=14"></script>
+<script src="export.js?v=14"></script>
+<script src="micro.js?v=14"></script>
+<script src="ecran.js?v=14"></script>
 </body>
 </html>

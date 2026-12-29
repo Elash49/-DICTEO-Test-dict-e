@@ -14,7 +14,7 @@
   if (commande.attente) Commande.cloturer(commande, "", connues);   // la page s'était fermée en pleine dictée
 
   let ecoute = null, etat = "repos", provisoire = "", retiree = null, idFiche = null;
-  let aVerifier = false, minuteurInfo = 0, minuteurSilence = 0;
+  let aVerifier = false, minuteurInfo = 0, minuteurSilence = 0, dernierMot = 0;
 
   function sauver() {
     try { localStorage.setItem(CLE, JSON.stringify(commande)); return true; }
@@ -38,6 +38,15 @@
     $("recherche").blur();
   }
 
+  const icone = nom => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg"), use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    svg.setAttribute("aria-hidden", "true");
+    use.setAttribute("href", `#i-${nom}`);
+    svg.append(use);
+    return svg;
+  };
+
+  let dernierId = Math.max(0, ...commande.lignes.map(l => l.id));   // pour n'animer que les lignes qui arrivent
   function afficherLignes(nouvelles) {
     // Une nouvelle ligne doit se voir : on quitte la recherche, sauf pendant une saisie.
     if (!commande.lignes.length || (nouvelles && document.activeElement !== $("recherche"))) viderRecherche();
@@ -47,18 +56,17 @@
     $("recherche-effacer").hidden = !$("recherche").value;
     $("recherche-resultat").hidden = !filtre;
     $("recherche-resultat").textContent = trouvees ? `${pluriel(trouvees, "ligne")} avec « ${filtre} »` : `Aucune ligne avec « ${filtre} »`;
-    const presDuBas = innerHeight + scrollY > document.documentElement.scrollHeight - 200;
+    const defile = $("defile"), presDuBas = defile.scrollTop + defile.clientHeight > defile.scrollHeight - 200;
     const controles = Commande.controler(commande);
     const unites = commande.lignes.reduce((s, l) => s + (l.quantite || 0), 0);
     const aVoir = controles.filter(c => c.messages.length).length;
 
-    $("total").textContent = `${pluriel(commande.lignes.length, "ligne")}, ${pluriel(unites, "unité")}`;
+    $("total-lignes").textContent = pluriel(commande.lignes.length, "ligne");
+    $("total-unites").textContent = pluriel(unites, "unité");
     $("vide").hidden = commande.lignes.length > 0;
     $("a-corriger").hidden = !aVoir;
     $("a-corriger").textContent = `Voir ${pluriel(aVoir, "ligne")} à vérifier`;
-    $("annuler").disabled = !commande.lignes.length;
-    $("nouvelle").disabled = !commande.lignes.length || !calme();
-    $("preparer").hidden = !commande.lignes.length || !!filtre;
+    afficherBoutons();
 
     $("lignes").replaceChildren(...commande.lignes.map((l, i) => {
       const { bloquant, messages } = controles[i];
@@ -68,26 +76,53 @@
       bouton.onclick = () => ouvrirFiche(l);
       const span = (classe, texte) => Object.assign(document.createElement("span"), { className: classe, textContent: texte });
       const valeurs = span("valeurs", "");
-      valeurs.append(span("", l.reference || "?"), span("", `× ${l.quantite || "?"}`));
-      bouton.append(valeurs, ...messages.map(m => span("detail", m)));
+      valeurs.append(span("", l.reference || "?"), span("quantite", l.quantite || "?"));
+      bouton.append(valeurs, ...messages.map(m => {
+        const detail = span("detail", "");
+        detail.append(icone("alerte"), span("", m));
+        return detail;
+      }));
       const li = document.createElement("li");
       li.append(bouton);
       li.hidden = !l.reference.includes(filtre);
+      if (nouvelles && l.id > dernierId) li.className = "neuve";
       return li;
     }));
-    if (nouvelles && presDuBas) scrollTo(0, document.documentElement.scrollHeight);
+    dernierId = Math.max(0, ...commande.lignes.map(l => l.id));
+    if (nouvelles && presDuBas) defile.scrollTop = defile.scrollHeight;
+  }
+
+  function afficherBoutons() {
+    const vide = !commande.lignes.length;
+    $("annuler").disabled = vide;
+    $("nouvelle").disabled = $("preparer").disabled = vide || !calme();
   }
 
   function afficherMicro() {
-    $("micro").textContent = { repos: "Parler", attente: "Attends…", ecoute: "Je t'écoute. Toucher pour la pause", arret: "Je termine…", pause: "Reprendre" }[etat];
-    $("micro").className = `principal ${etat === "ecoute" ? "ecoute" : calme() ? "" : "attente"}`;
-    $("micro").disabled = etat === "arret";
-    $("nouvelle").disabled = !commande.lignes.length || !calme();
-    $("preparer").disabled = !calme();
     const texte = `${commande.attente} ${provisoire}`.trim();
-    $("entendu").hidden = etat === "repos";
-    $("entendu").textContent = etat === "pause" ? "En pause : ce que tu dis n'est pas noté." : texte || (etat === "ecoute" ? "Référence, « quantité », nombre" : "");
+    $("parler").hidden = !calme();
+    $("panneau").hidden = calme();
+    $("note-pause").hidden = etat !== "pause";
+    $("parler-texte").textContent = etat === "pause" ? "Reprendre" : "Parler";
+    $("panneau-titre").textContent = { attente: "Attends…", ecoute: "Je t'écoute", arret: "Je termine…" }[etat] || "";
+    // La fin du texte est la plus utile : on coupe le début s'il est trop long.
+    $("entendu").textContent = texte.length > 26 ? `…${texte.slice(-25)}` : texte || (etat === "ecoute" ? "Dis « 0240 quantité 6 »" : "");
+    $("micro").setAttribute("aria-label", { repos: "Parler", attente: "Attends", ecoute: "Je t'écoute. Toucher pour la pause", arret: "Je termine", pause: "Reprendre" }[etat]);
+    $("micro").disabled = etat === "arret";
+    afficherBoutons();
   }
+
+  // Les bâtons bougent quand l'iPhone reconnaît des mots. Mesurer le volume demanderait d'ouvrir
+  // le micro une deuxième fois, au risque de le rendre muet (voir micro.js).
+  const NB_BARRES = 26;
+  $("barres").append(...Array.from({ length: NB_BARRES }, () => document.createElement("span")));
+  setInterval(() => {
+    if ($("panneau").hidden) return;
+    const parle = Date.now() - dernierMot < 900;
+    [...$("barres").children].forEach((b, i) => {
+      b.style.transform = `scaleY(${parle ? 0.15 + 0.85 * Math.random() * Math.sin(Math.PI * (i + 1) / (NB_BARRES + 1)) : 0.1})`;
+    });
+  }, 130);
 
   // --- Dictée ------------------------------------------------------------------------
 
@@ -109,6 +144,7 @@
       surTexte(final, enCours) {
         clearTimeout(minuteurSilence);
         provisoire = enCours;
+        if (final || enCours) dernierMot = Date.now();
         if (final) {
           const nouvelles = Commande.recevoir(commande, final, connues);
           sauver();
@@ -217,7 +253,7 @@
     sauver();
     afficherLignes();
   };
-  $("recherche").oninput = () => { afficherLignes(); scrollTo(0, 0); };
+  $("recherche").oninput = () => { afficherLignes(); $("defile").scrollTop = 0; };
   $("recherche-effacer").onclick = () => { viderRecherche(); afficherLignes(); };
   const montrerPremiere = () => {
     viderRecherche();
@@ -244,7 +280,7 @@
     if (adresse) URL.revokeObjectURL(adresse);
     adresse = URL.createObjectURL(fichier);
     $("telecharger").href = adresse;
-    $("telecharger").download = fichier.name;
+    $("telecharger").download = $("fichier-nom").textContent = fichier.name;
   }
   function magasinIndique() {
     if ($("magasin").value.trim()) return true;
@@ -261,6 +297,8 @@
   $("magasin").onkeydown = e => { if (e.key === "Enter") $("magasin").blur(); };
   $("telecharger").onclick = e => { if (!magasinIndique()) e.preventDefault(); };
   $("preparer").onclick = () => {
+    viderRecherche();
+    afficherLignes();
     const controles = Commande.controler(commande);
     const incompletes = controles.filter(c => c.bloquant).length;
     if (incompletes) {
@@ -279,7 +317,8 @@
     $("telecharger").hidden = installee && !$("partager").hidden;
 
     const aVoir = controles.filter(c => c.messages.length).length;
-    $("fichier-resume").textContent = $("total").textContent;
+    $("fichier-resume").textContent = `${$("total-lignes").textContent}, ${$("total-unites").textContent}`;
+    $("contenu").open = false;
     $("fichier-alerte").textContent = aVoir ? `Attention : ${pluriel(aVoir, "ligne")} encore à vérifier.` : "";
     $("apercu-lignes").replaceChildren(...commande.lignes.map(l => {
       const tr = document.createElement("tr");
